@@ -36,6 +36,23 @@ def baseline_wii_to_de(wii, sidecar, current, out):
     return rd(json.loads(r.stdout.strip().splitlines()[-1])["main_output"])
 
 
+def id_order_rows(w):
+    """Phase 3G: the frozen 3B engine reads skill-link rows 5..10 in id order (the layout 2C..3F wrote); this engine
+    writes the games' order (canon.WII_LINK_ORDER). The same rows, moved to the 3B layout (node bytes only, as the
+    engine writes them), so the 3B comparison still covers item metadata only."""
+    import flagmap as fm
+    import wii_save
+    import xc3d
+    b = bytearray(w)
+    mc = canon.main_chars(fm.wii_get(w, 0x20))
+    for k in mc:
+        o = wii_save.CHAR_BASE + wii_save.CHAR_SIZE * k + 0x1F4 + 13 * 5 + 2
+        nodes = {src: bytes(b[o + 13 * j:o + 13 * j + 10]) for j, src in enumerate(canon.wii_link_sources(k, mc))}
+        for j, src in enumerate(x for x in mc if x != k):
+            b[o + 13 * j:o + 13 * j + 10] = nodes[src]
+    return xc3d.fix_wii_checksums(bytes(b))
+
+
 def shared(img):
     s = canon.from_de(img, T)["shared"]
     return s
@@ -155,7 +172,7 @@ class TestInventoryMutations(Base):
         w = F.make_newest(self.w, "weapon", ws)          # same slot, same item, now acquired last
         back, _ = self.back(w, "replaced")
         self.assertNotIn(3, F.fav_slots(back, "weapon"))
-        p = H.put(os.path.join(self.d, "replaced_b3", "monado01"), w)
+        p = H.put(os.path.join(self.d, "replaced_b3", "monado01"), id_order_rows(w))     # 3G: 3B row layout
         old = baseline_wii_to_de(p, self.sc, self.de_p, os.path.join(self.d, "replaced_b3_out"))
         self.assertIn(3, F.fav_slots(old, "weapon"))             # 3B defect, documented
         self.assertEqual(shared(old), shared(back))              # gameplay state identical
@@ -213,7 +230,7 @@ class TestSafetyNet(Base):
         """For every mutation above, the result's shared state equals the 3B engine's result."""
         w = F.remove(F.make_newest(self.w, "material", 5), "crystal", 0)
         back, _ = self.back(w, "net")
-        p = H.put(os.path.join(self.d, "net_b3", "monado01"), w)
+        p = H.put(os.path.join(self.d, "net_b3", "monado01"), id_order_rows(w))          # 3G: 3B row layout
         old = baseline_wii_to_de(p, self.sc, self.de_p, os.path.join(self.d, "net_b3_out"))
         self.assertEqual(shared(old), shared(back))
         self.assertEqual(canon.from_de(old, T)["de_only"]["characters"], canon.from_de(back, T)["de_only"]["characters"])

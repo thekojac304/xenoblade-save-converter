@@ -518,13 +518,18 @@ def build(de, base, T, lineage=True, minimap_min_fraction=1.0, de_name="<de>", b
                 old_id, old_st = base[ro + 2 + 2 * e], base[ro + 3 + 2 * e]
                 st = old_st if old_id == nid else (2 if nid else 0)
                 img.put(ro + 2 + 2 * e, "BB", nid, st)
-        # skill links: rows 5..10 = the other six main characters in id order (Fiora's row shared by 3 and 8)
-        others = [x for x in mc if x != k]
+        # skill links: rows 5..10 = the other six main characters in the games' order (Phase 3G: canon.WII_LINK_ORDER).
+        # A changed character on a base written by 3F-rc1 or older (rows in id order) is rewritten in the games'
+        # order; its base state bytes belong to other rows, so none counts as 'same'. An unchanged character keeps
+        # the base's exact bytes (above), as before.
+        others = canon.wii_link_sources(k, mc)
+        base_order = canon.wii_link_sources(k, mc, wii_save.decode_char(base, k)["skill_rows"],
+                                            canon.wii_link_slots(base))
         for j, src in enumerate(others):
             ro = o + 0x1F4 + 13 * (5 + j)
             ids = c["links"].get(src, c["links"].get(str(src), [0] * 5))
             unl = c["link_unlock"].get(src, c["link_unlock"].get(str(src), 0))
-            same = unl == bc["link_unlock"].get(src, bc["link_unlock"].get(str(src))) and \
+            same = base_order == others and unl == bc["link_unlock"].get(src, bc["link_unlock"].get(str(src))) and \
                 ids == bc["links"].get(src, bc["links"].get(str(src)))
             for e in range(5):   # Phase 2F: slots unlocked in DE (affinity coins) are unlocked on the Wii too
                 st = base[ro + 3 + 2 * e] if same else (1 if ids[e] or e <= unl else 0)
@@ -536,7 +541,11 @@ def build(de, base, T, lineage=True, minimap_min_fraction=1.0, de_name="<de>", b
     # Fiora is record 8, so record 3 receives record 8's skill object.
     o3, o8 = CHAR_BASE + CHAR_SIZE * 3, CHAR_BASE + CHAR_SIZE * 8
     src_o, dst_o = (o8, o3) if canon.fiora(s["story"]) == 8 else (o3, o8)
-    if img.b[o3 + 0x1F4:o3 + 0x2A0] != img.b[o8 + 0x1F4:o8 + 0x2A0]:
+    # Phase 3G (G3): only when this conversion changed the active record's skill object. Genuine Wii saves can differ
+    # by a link-state or pad byte between the two copies (issue-1 saves: record 8 +0x23A, record 3 +0x283); that is
+    # the game's own state, and an unchanged return must keep the Wii's bytes.
+    if img.b[src_o + 0x1F4:src_o + 0x2A0] != base[src_o + 0x1F4:src_o + 0x2A0] and \
+            img.b[o3 + 0x1F4:o3 + 0x2A0] != img.b[o8 + 0x1F4:o8 + 0x2A0]:
         img.raw(dst_o + 0x1F4, bytes(img.b[src_o + 0x1F4:src_o + 0x2A0]))
         log["fiora_skill_copy_synced"] = "8->3" if src_o == o8 else True
     # ---- Phase 3D defect D1: Wii-only character byte +0x118 (2C: "palette flag, unknown, low"). In every game-written

@@ -93,7 +93,7 @@ class CliUnchangedBy2G(unittest.TestCase):
 
     def test_version(self):
         # "2G-rc1" from 2G to 3B (engine unchanged); Phase 3C changed the engine (item correspondence) and its stamp
-        self.assertEqual(scmod.CONVERTER_VERSION, "3F-rc1")
+        self.assertEqual(scmod.CONVERTER_VERSION, "3G-rc1")
 
 
 class Detection(unittest.TestCase):

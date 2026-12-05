@@ -20,7 +20,7 @@ import zlib
 import canon
 
 SCHEMA = "xc1-sidecar/1"
-CONVERTER_VERSION = "3F-rc1"   # 3F: Fiora-8 stored gear, F1 reunion room; 3E: stored equipment, D3; 3D-rc1: character 8, D1; 3C-rc1: items; "2G-rc1" 2G..3B
+CONVERTER_VERSION = "3G-rc1"   # 3G: skill-link row order (G1), Fiora-8 mirrored ids (G2); 3F: Fiora-8 stored gear, F1 reunion room; 3E: stored equipment, D3; 3D-rc1: character 8, D1; 3C-rc1: items; "2G-rc1" 2G..3B
 DIRECTIONS = {"de_to_wii": ("de", "wii"), "wii_to_de": ("wii", "de")}
 
 

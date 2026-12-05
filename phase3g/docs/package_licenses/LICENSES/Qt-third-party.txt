@@ -1,0 +1,14 @@
+Qt 6.12.0 third-party code
+==========================
+
+The Qt 6.12.0 libraries in _internal\ (Qt6Core, Qt6Gui, Qt6Widgets, Qt6Network, Qt6Svg and the plugins under
+_internal\PySide6\plugins) are used under the GNU LGPL version 3 (LGPL-3.0.txt, which incorporates GPL-3.0.txt).
+
+Qt itself contains third-party code (for example PCRE2, double-conversion, libpng, HarfBuzz, md4c and zlib) under
+those projects' own permissive licenses. The complete list for this Qt version, with every license text, is
+published by the Qt Project:
+
+  https://doc.qt.io/qt-6/licenses-used-in-qt.html
+  Sources: https://download.qt.io/official_releases/qt/6.12/6.12.0/ (qtbase/src/3rdparty, qtsvg/src/3rdparty)
+
+The libraries are the unmodified binaries from the PySide6-Essentials 6.12.0 wheel.

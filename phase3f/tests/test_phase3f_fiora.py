@@ -465,7 +465,18 @@ class TestSyncHub(unittest.TestCase):
         fx = H.HubFx("p3f_hub_x3")
         fx.drop("Windows desktop", "bfsgame00.sav", rd(DE288), age=600)
         self.assertTrue(fx.sync().complete)
-        self.assertEqual(fx.out("3ds"), rd(X3_EXPORT))
+        # Phase 3G: the 3DS game played the 3F export (skill-link rows in id order); the 3G output writes the games'
+        # order (G1), so the two differ in those rows and the section CRCs over them, nowhere else
+        a, b = (xc3d.transcode(xc3d.unpack(x), "wii") for x in (fx.out("3ds"), rd(X3_EXPORT)))
+        links = [(wii_save.CHAR_BASE + wii_save.CHAR_SIZE * k + 0x1F4 + 13 * 5,
+                  wii_save.CHAR_BASE + wii_save.CHAR_SIZE * k + 0x1F4 + 13 * 11) for k in range(1, 9)]
+        crcs = {hdr + 0xE + i for _, hdr, _, _ in wii_save.SECTIONS for i in (0, 1)}
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        self.assertEqual(len(a), len(b))
+        self.assertTrue(diff)
+        self.assertEqual([i for i in diff if i not in crcs and not any(lo <= i < hi for lo, hi in links)], [])
+        self.assertEqual(canon.jsonable(_hub_sh(fx.out("3ds"))["characters"]),
+                         canon.jsonable(_hub_sh(rd(X3_EXPORT))["characters"]))
         fx.drop("New 3DS", "monado01", rd(X3_RELOAD), age=100)
         res = fx.scan()
         self.assertEqual(res.decision.kind, "new-progress", res.decision.message)

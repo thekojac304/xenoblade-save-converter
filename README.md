@@ -16,9 +16,13 @@ progress and prepares an up-to-date save for each device.
 
 ## Status
 
-**Release candidate 3F-rc1. Experimental and emulator-tested.** All six directions have been run on real saves in
+**Release candidate 3G-rc1. Experimental and emulator-tested.** All six directions have been run on real saves in
 emulators, and most have been played after conversion. Nothing has been tested on real consoles. Keep backups of
 your saves.
+
+**New in 3G:** Wii and 3DS saves with skills linked from Dunban, Sharla, Riki, Melia or Fiora convert to the DE
+again. Earlier versions read the Wii/3DS skill-link rows in the wrong order, refused those saves, and placed links
+in the wrong rows when exporting to the Wii/3DS. Details: [PHASE3G_SUMMARY.md](PHASE3G_SUMMARY.md).
 
 | Direction | Status | What was checked |
 |---|---|---|
@@ -36,7 +40,7 @@ with no loss. Details: [THREE_WAY_COMPATIBILITY.md](THREE_WAY_COMPATIBILITY.md),
 
 ## Download
 
-[`XCSaveConverter-3F-rc1.1-win-x64.zip`](https://github.com/thekojac304/xenoblade-save-converter/releases/download/3F-rc1.1/XCSaveConverter-3F-rc1.1-win-x64.zip) is on the [3F-rc1.1 release](https://github.com/thekojac304/xenoblade-save-converter/releases/tag/3F-rc1.1) (3F-rc1 with license files added; the programs are unchanged). It's a portable Windows 10/11 x64
+[`XCSaveConverter-3G-rc1-win-x64.zip`](https://github.com/thekojac304/xenoblade-save-converter/releases/download/3G-rc1/XCSaveConverter-3G-rc1-win-x64.zip) is on the [3G-rc1 release](https://github.com/thekojac304/xenoblade-save-converter/releases/tag/3G-rc1). It's a portable Windows 10/11 x64
 folder and needs no installation or Python:
 
 - `XCSaveConverter.exe` is the desktop app, with a **Sync Hub** tab and a **Convert one save** tab.
@@ -108,8 +112,11 @@ From [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) and [SYNC_KNOWN_LIMITATIONS.md
 - **Partially validated directions.** DE → Wii and DE → 3DS are partially validated, as shown in the table above.
 - **Re-convert old Fallen Arm saves.** Saves converted by 3E during a Fallen Arm split should be re-converted with 3F
   before you play the reunion on the Wii or 3DS.
+- **Re-export old DE → Wii/3DS saves.** Exports made by 3F or older placed some skill links in the wrong rows. They
+  still convert back to the DE correctly, but exporting again with 3G gives the Wii/3DS game the right rows.
 - **Refused by design.** Format-v7 DE saves must first be re-saved in DE 2.0. Only the game versions named at the top
-  were tested (Wii SX4E, 3DS USA v1.0).
+  were tested (Wii SX4E, 3DS USA v1.0). Wii/3DS saves with an unexplained party entry (seen once, entry 42) are
+  refused rather than guessed.
 - **Platform behaviour differs.** For example, the DE recomputes some skill-link unlocks. The converter carries over
   whatever the game wrote.
 
@@ -119,10 +126,10 @@ Requirements: Python 3.11+ (3.14 was used), with PySide6 for the GUI and PyInsta
 engine itself needs no extra packages.
 
 ```
-python phase3f/gui/xcconv_gui.py                 # desktop app
+python phase3g/gui/xcconv_gui.py                 # desktop app
 python phase3a/src/xcconv3.py --help             # converter CLI
 python phase3b/src/xcsync_cli.py --help          # Sync Hub CLI
-python -m PyInstaller --noconfirm --workpath build --distpath dist phase3f/gui/xcsaveconverter.spec
+python -m PyInstaller --noconfirm --workpath build --distpath dist phase3g/gui/xcsaveconverter.spec
 ```
 
 Most tests need your own saves and tables under the phase `fixtures/` folders. These aren't in the repository.
@@ -136,7 +143,7 @@ The repository mirrors the research folder. Each phase added code beside the pre
 tools/            engine: Wii/DE formats, canonical model, flag map, item correspondence, sidecars, stored gear
 phase3a/src/      3DS format (QuickLZ, CTR container), transcoder, conversion records, xcconv3 CLI
 phase3b/src/      Sync Hub (xcsync): store, scan, sync, publish, history
-phase3f/gui/      current desktop app and PyInstaller spec (earlier phase*/gui folders are kept as they were)
+phase3g/gui/      current desktop app and PyInstaller spec (earlier phase*/gui folders are kept as they were)
 phase*/tests      tests for each phase; phase*/scripts and routes are emulator automation for gameplay validation
 specs/            save layouts and Wii → DE rules
 ```

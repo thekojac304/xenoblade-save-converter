@@ -1,4 +1,33 @@
-# Known limitations (XC Save Converter 3F-rc1), ranked by impact
+# Known limitations (XC Save Converter 3G-rc1), ranked by impact
+
+## What 3G changed in this list
+
+3G fixes the order of the Wii/3DS **skill-link rows** (G1, GitHub issue 1). The games store each character's six rows
+as Shulk, Reyn, Dunban, Sharla, Melia, Riki, Fiora; 2C–3F assumed id order (Shulk, Reyn, Fiora, Dunban, Sharla, Riki,
+Melia). Evidence and details: `PHASE3G_SUMMARY.md`, `phase3g/scripts/link_order_evidence.py`. The 3F copy of this
+file is in `phase3g\docs\previous_3F`.
+
+| Item | 3F | 3G |
+|---|---|---|
+| Wii/3DS → DE with a skill linked from Dunban, Sharla, Riki, Melia or Fiora | **refused** (`unresolved mappings: ['char:skill_link_row']`) | converted; every link and unlocked slot goes to its own character |
+| DE → Wii/3DS with such links | converted without an error, but links and unlocked slots landed in other characters' rows as the games read them (27 of 62 links at story 291; some rows above the pair's affinity) | every row in the games' order; no row above its affinity |
+| Saves exported to the Wii/3DS by 3F or older | — | recognised from their linked skills and read in the old order; where a character's links fit both orders (no links, or only Shulk's/Reyn's), from the unlocked slots: a row above its pair's affinity is not the games' layout (G1b). Returning them gives the DE back exactly its links and unlocks; exporting onto one rewrites the rows of each character that changed (unchanged characters keep their exact bytes) |
+| Wii → DE → Wii without playing | byte-identical for the saves 3F could convert | byte-identical, also for the issue-1 saves, whose two copies of Fiora's skill data differ by one byte (G3: the copy is synced only when her record changed) |
+| L-H: Fiora-8 holding Fiora-3 skill ids after the rejoin | refused | **converted** (G2): a genuine Wii save (story 332) shows `[51, 52, 178, 179]` in tree 0 - nodes learned before she left keep their ids; the DE gets the learned count, as it does itself at the rejoin |
+| L-I: the 3DS raised nine link unlocks after the skill screens were viewed | thought to be game behaviour | **explained**: the 3F export had put those rows' unlocks under other characters; the game raised each one to its own pair's affinity. 3G exports leave nothing to raise there |
+| Limitation 5 (games raise unlocks) | | still true where the source save's own unlocks lag behind affinity (the games recompute on load or on the skill screens); no longer caused by the converter |
+
+## New in 3G
+
+| # | Limit | Detail | Severity |
+|---|---|---|---|
+| L-R | **A party list entry after the party is refused** | One slot of the issue-1 save (story 170) holds the value 42 in party entry 9, after four empty entries; none of 223 other Wii saves has anything past entry 6. What the game does with it is not known, so the save is refused (`party member(s) [42]`) rather than guessed. The same playthrough converts at story 160. | Low (one save seen) |
+| L-S | **3F-era exports with skills linked afterwards on the Wii/3DS** | A save exported by 3F or older keeps its rows in the old order (3G rewrites a character's rows only when it converts a change to that character). If you then link new skills in the Wii/3DS game, a row can hold skills of two characters, and the save is refused (`char:skill_link_row`), nothing written. Fix: in the game, remove the links of the character named, convert, and link them again in the DE (or re-export from the DE with 3G). Unlocked slots that the Wii/3DS game raised on a 3F-era export can come back to the DE under another character's row (the DE never lowers them). If neither the links nor the unlocked slots tell a 3F-era record's layout apart, it is read in the games' order; in every save checked (36 fixtures, `phase3g/logs/legacy_layout_survey.json`) the rows concerned then hold equal slot counts, so nothing changes. | Low (3F users who linked skills on the Wii/3DS) |
+| L-T | **Fiora-8's early skill nodes after a Wii → DE → Wii trip** | When her record changes in the DE, the Wii record is rewritten with her own skill ids (176+), as 3D-3F always did and the Wii game accepts; nodes she learned before leaving then show her own skill at that position (e.g. "Mechonis Equipment" instead of "Medium Equipment"), as the DE shows them. Unchanged returns keep the Wii's bytes. | Cosmetic |
+
+---
+
+# Known limitations (3F-rc1 text, still valid except where the tables above say otherwise)
 
 ## What 3F changed in this list
 

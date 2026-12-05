@@ -30,6 +30,54 @@ SUPPORTED_PARTY = range(1, 8)   # up to 3C; Phase 3D: era-aware, see main_chars(
 # affinity-chart table JNL_PCrelatelist says so in both games (pc 3: flg_s2 35..flg_e2 274; pc 8: flg_s1 275..404).
 # The other form's record is dormant (8 before 275: initial level 40, staging gear) or frozen (3 from 275).
 FIORA_ERA = 275
+# Phase 3G (G1): Wii/3DS skill-link rows 5..10 (record +0x1F4 + 13 * (5 + j)) hold the other six main characters in the
+# games' own order Shulk, Reyn, Dunban, Sharla, Melia, Riki, Fiora - NOT id order (2C..3F assumed id order). Evidence
+# (phase3g/scripts/link_order_evidence.py): in genuine Wii saves every linked skill sits in its source character's row
+# and every row's unlocked slots stay within that pair's affinity; the 3DS game's own re-derivation in
+# x3_s291_azahar_x5_game_save raised exactly the rows whose partner in this order has a higher affinity. Fiora's
+# single row is character 3's or 8's by era (main_chars).
+WII_LINK_ORDER = (1, 2, 4, 5, 7, 6)
+
+
+def _links_fit(rows, order):
+    return all(v == 0 or (src - 1) * 25 < v <= src * 25
+               for j, src in enumerate(order) for v, _ in rows[5 + j]["nodes"])
+
+
+WII_PAIR = {p: i for i, p in enumerate((a, b) for a in range(1, 8) for b in range(a + 1, 8))}
+
+
+def wii_link_slots(wii):
+    """slots(a, b): unlocked link slots the pair's affinity allows on the Wii/3DS, min(5, 1 + affinity // 1000).
+    Affinity = 16-bit flag 0x29 + pair index, pairs (1,2)=0 .. (6,7)=20; Fiora's two forms share character 3's."""
+    def slots(a, b):
+        a, b = (3 if a == 8 else a), (3 if b == 8 else b)
+        return min(5, 1 + fm.wii_get(wii, 0x29 + WII_PAIR[(min(a, b), max(a, b))]) // 1000)
+    return slots
+
+
+def _rows_over(rows, order, k, slots):
+    return sum(1 for j, src in enumerate(order) if sum(1 for n in rows[5 + j]["nodes"] if n[1]) > slots(k, src))
+
+
+def wii_link_sources(k, mc, rows=None, slots=None):
+    """Source character of each of character k's Wii/3DS skill-link rows 5..10 (mc = main_chars of the scenario).
+    rows (the record's decoded skill_rows): a record written by converter 3F-rc1 or older (rows in id order) is
+    recognised by its linked skill ids and read in that order; when the links fit both orders, slots (wii_link_slots
+    of the same save) decides: a row with more unlocked slots than its pair's affinity allows cannot be the games'
+    layout (G1b). Records the games wrote, and every record this version writes, use WII_LINK_ORDER."""
+    fiora = 8 if 8 in mc else 3
+    order = [x for x in WII_LINK_ORDER + (fiora,) if x != k]
+    if rows is None:
+        return order
+    legacy = [x for x in mc if x != k]
+    if not _links_fit(rows, legacy):
+        return order
+    if not _links_fit(rows, order):
+        return legacy
+    if slots is not None and _rows_over(rows, order, k, slots) and not _rows_over(rows, legacy, k, slots):
+        return legacy
+    return order
 GUESTS = range(9, 14)            # Dickson, Mumkhar, Alvis, Dunban x2: BTL_pclist guest=1 (prologue/scene characters)
 BOX_TYPE = {"head": 4, "body": 5, "arm": 6, "legs": 7, "feet": 8, "weapon": 2, "crystal": 9, "gem": 3,
             "collectable": 10, "material": 11, "keyitem": 12, "artmanual": 13}
@@ -143,7 +191,7 @@ def from_wii(wii, T, name="<wii>"):
         for a in T["w_arts"].values():
             if a["pc"] == k:
                 arts[a["id"]] = list(c["art_levels"][a["idx"]])
-        others = [x for x in mc if x != k]   # link rows 5..10: the other six in id order (Fiora's row shared by 3/8)
+        others = wii_link_sources(k, mc, c["skill_rows"], wii_link_slots(wii))   # rows 5..10 (3G: WII_LINK_ORDER)
         links = {src: [n[0] for n in c["skill_rows"][5 + j]["nodes"]] for j, src in enumerate(others)}
         # unlocked link slots (paid with affinity coins): Wii = node state bytes set, DE = index of the last one
         unlock = {src: max(sum(1 for n in c["skill_rows"][5 + j]["nodes"] if n[1]) - 1, 0) for j, src in enumerate(others)}

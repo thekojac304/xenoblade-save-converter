@@ -122,6 +122,9 @@ skill row is `(id−1)·25 + 5·tree + node + 1`.
   holding the learned skill ID (0 = not learned) and a state byte.
 - **Rows 5–10 are skill-link rows.** Row 5+j belongs to the j-th other main character in ID order. A node holds
   the linked skill ID and a state byte (1 = slot unlocked).
+  - **Corrected in 3G:** the order is Shulk, Reyn, Dunban, Sharla, Melia, Riki, Fiora, not ID order. The check below
+    could not tell the two apart (the save had no linked skills and almost every row at one slot). Genuine saves with
+    links and the 3DS game's own unlock re-derivation settle it; see `PHASE3G_SUMMARY.md`.
 - This row ↔ source order was verified against pair affinity from the flag bank:
   - Unlocked slots equal `1 + ⌊affinity/1000⌋` for 13 of 14 non-zero pairs.
   - The exception is Shulk–Dunban: 1,240 affinity but 1 slot. DE re-derives this anyway (§4).

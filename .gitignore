@@ -22,6 +22,7 @@
 !/phase3d/
 !/phase3e/
 !/phase3f/
+!/phase3g/
 /phase*/*
 !/phase*/CHECKPOINT.md
 !/phase*/src/

@@ -156,7 +156,10 @@ def map_items(ir, T, tal):
 
 # Phase 3D: skill ids Fiora's later form may legitimately carry in her (mirrored) skill object, besides her own
 # (176-200): set from the post-rejoin game saves (see XC_PHASE3D_REPORT.md). {character: alternative id base}
-SKILL_ID_ALT = {}
+# Phase 3G (G2): a genuine Wii save at scenario 332 has Fiora-8's tree 0 = [51, 52, 178, 179] - nodes she learned
+# before she left keep their Fiora-3 ids (51+), later nodes get her own (176+). The DE stores learned counts and seeds
+# them from record 3 at the rejoin, so the count is exact. Skill trees only; link rows never use this.
+SKILL_ID_ALT = {8: 50}
 
 
 def map_characters(ir, T, tal, d_wii):
@@ -230,19 +233,19 @@ def map_characters(ir, T, tal, d_wii):
             tal.add("char:skill_tree", f"{k}.t{t}", True, contiguous and ids_ok, "" if contiguous and ids_ok else
                     "non-contiguous or foreign skill ID", "C:0x800A34C8/0x80260D58 D", {"learned": cnt, "sp": c["skill_sp"][t]})
         de.update(skill_learned=learned, skill_sp=c["skill_sp"], skill_selected_tree=c["skill_selected_tree"])
-        # skill links: rows 5-10 = other main characters 1..7 (excl. self) in ID order (verified vs pair affinity)
-        others = [x for x in mc if x != k]
+        # skill links: rows 5-10 = the other six main characters in the games' order (Phase 3G: canon.WII_LINK_ORDER;
+        # 2C..3F read them in id order)
+        others = canon.wii_link_sources(k, mc, c["skill_rows"], canon.wii_link_slots(d_wii))
         links, unlock = [[0] * 5 for _ in range(8)], [0] * 8
         for j, src in enumerate(others):
             row = c["skill_rows"][5 + j]
             n_unl = sum(1 for n in row["nodes"] if n[1])
             ids = [n[0] for n in row["nodes"]]
             sbase = (src - 1) * 25
-            salt = SKILL_ID_ALT.get(src)
-            ok = all(v == 0 or sbase < v <= sbase + 25 or (salt is not None and salt < v <= salt + 25) for v in ids)
+            ok = all(v == 0 or sbase < v <= sbase + 25 for v in ids)
             links[src - 1] = ids
             unlock[src - 1] = max(n_unl - 1, 0)
-            tal.add("char:skill_link_row", f"{k}<-{src}", True, ok, "", "C:0x80268AB0(6 rows) D:affinity 13/14", {
+            tal.add("char:skill_link_row", f"{k}<-{src}", True, ok, "", "C:0x80268AB0(6 rows) D:3G link order + affinity", {
                 "linked": ids, "unlocked_slots": n_unl})
         de.update(links=links, link_unlock_index=unlock)
         # arts: Wii (char, pc_arts.idx) -> DE art id-1, same (level, manual-flags) encoding

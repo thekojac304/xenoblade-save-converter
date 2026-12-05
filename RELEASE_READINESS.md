@@ -1,37 +1,38 @@
-# Release readiness — XC Save Converter 3F-rc1 (Sync Hub + converter)
+# Release readiness — XC Save Converter 3G-rc1 (Sync Hub + converter)
 
-3E's readiness record still applies to everything 3F did not change: `phase3f\docs\previous_3E\RELEASE_READINESS.md`
-(also `release_candidate_3F\docs_3E\`). This file covers what 3F changed and verified.
+3F's readiness record still applies to everything 3G did not change: `phase3g\docs\previous_3F\RELEASE_READINESS.md`
+(also `release_candidate_3G\docs_3F\`). This file covers what 3G changed and verified.
 
 ## Verdict
 
-**Ready for regular use on this PC's emulators, now also for saves made while Fiora's later form is away (scenario
-288)**, with one disclosed gap: the 288 → 291 reunion was played by the DE and the 3DS games but not by the Wii game
-(the workstation was locked for the whole session, which stops Dolphin). 3F also fixes F1, which made 3E's
-conversions of the Fallen Arm splits unsafe to play through on the Wii/3DS. Outside the split windows 3F is
-byte-identical to 3E. `release_candidate_3E` is untouched and stays the fallback. **Real devices remain untested** —
-keep backups.
+**Ready as a fix release for GitHub issue 1.** Wii/3DS saves with skills linked from Dunban, Sharla, Riki, Melia or
+Fiora convert to the DE again, and DE → Wii/3DS exports put every link in its own character's row (G1). The order
+was established on game-written saves (78/78 links in their own row, 0 rows above affinity) and on the 3DS game's
+own corrections (9/9 explained). Outside the skill-link rows 3G gives the same bytes as 3F. Disclosed gaps: no game
+was played after a 3G conversion; one reported slot stays refused (L-R). `release_candidate_3F` is untouched and
+stays the fallback. **Real devices remain untested** — keep backups.
 
-## Completion criteria of the 3F brief
+## Criteria
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
-| 1 | A genuine converted 288 save loads | **met** (3DS); Wii: not loaded this phase | Azahar x2/x3 |
-| 2 | Fiora's stored equipment and gems preserved | **met** (all directions, byte-identical unchanged returns) | `TestTranslation`, package test |
-| 3 | The game naturally restores her during the reunion | **met** on DE (native) and 3DS (converted); **not played on the Wii** (L-N) | m1b, x3 |
-| 4 | Arts, skills, links, progression correct | **met** | `test_3ds_reunion_on_converted_save_equals_native`, link round trip |
-| 5 | In-game save and cold reload | **met** (3DS x3/x4, Monado m1b/m2) | gameplay doc |
-| 6 | Converts back without loss or duplication | **met** (3DS → DE with the record = native content; skipped returns refused) | x4 → DE, package test |
-| 7 | Same behaviour on all three, or gaps disclosed | **met with a disclosed gap** (Wii, L-N; code path read, 3DS executed the same layout) | `FIORA_REUNION_ANALYSIS.md` A2 |
-| — | No story/party/equipment flag edited to simulate success | **met** | debug positioning only, game event table sites |
-| — | Refusal removed only on evidence; narrow guards kept | **met** | `VALIDATED` + first-join guard + skipped-return refusal; stored-gear safety gate unchanged otherwise |
-| — | Unaffected saves byte-identical to 3E | **met** (23/23 incl. Alcamoth splits); deliberate F1 changes documented (6 Fallen Arm split exports) | `parity_3e.json` |
-| — | All earlier suites, GUI, Sync Hub rerun; tests not weakened | **met** | 2H 136, 3A 41, 3B 65, 3C 22, 3D 21, 3E 24, 3F 34, GUI 20 + 39; 4 tests moved from "288 refused" to "288 translated/syncs" (originals in `phase3f/docs/previous_tests_3E`) |
-| — | Packaged GUI/CLI in a clean directory, no game data | **met** | package tests 16/16, 19/19 (incl. no game data), 32/32 |
-| — | Originals, live saves, emulators, earlier releases untouched | **met** | 3,648-file manifest unchanged at every check |
+| 1 | The reported saves convert (slots 01, 02) with every link, unlock and learned count kept | **met** | `Issue1`, package test |
+| 2 | Unchanged Wii → DE → Wii return byte-identical, including the reported saves | **met** (G3) | `Issue1`, package test |
+| 3 | DE → Wii/3DS: no linked skill outside its source row, no row above the pair's affinity | **met** (291 export) | `DeToWii`, package test |
+| 4 | Saves written by 3F or older still return to the DE exactly | **met** (3D export and the Wii game's save of it; the 3B Sync Hub cycle's game saves via the affinity tie-break G1b) | `OlderExports`, 3B `TestAcceptanceReplay`, package test |
+| 5 | Unexplained data still refused, never guessed | **met** (slot 03, party entry 42; Fiora-3 ids in a Fiora-8 link row) | `Issue1` |
+| — | Same bytes as 3F outside the skill-link rows | **met** (31 cases: 14 identical, 17 link rows + CRC only, 0 elsewhere) | `parity_3f.json` |
+| — | All earlier suites, GUI and Sync Hub rerun; tests not weakened | **met** (2H 136, 3A 41, 3B 65, 3C 22, 3D 21, 3E 24, 3F 34, 3G 16, GUI 20 + 39); 4 tests that pinned the old row order or the Fiora-8 refusal updated, every other assertion kept (3F versions in `phase3g/docs/previous_tests_3F`) | `phase3g/logs` |
+| — | Packaged GUI/CLI in a clean directory, no game data | **met** (3G 26/26 incl. the issue saves and the license files, 3B 19/19 incl. no game data, 3A 32/32) | `package_test_3g/3b/3a.json` |
+| — | Package license files: MIT + third-party texts, same libraries as 3F-rc1.1 | **met** (207/211 program files byte-identical to 3F-rc1.1; only the three programs and `base_library.zip` differ) | build compare |
+| — | Originals, live saves, emulators, earlier releases untouched | **met for everything present**; the Monado folder (exe, ini, live `save_0`) is gone since 3F, not by this phase | `phase3g/manifests` |
 
 ## Remaining risks (details in KNOWN_LIMITATIONS.md)
 
-1. Wii reunion 288 → 291 not played (L-N) — runbook in `FIORA_REUNION_GAMEPLAY_TESTS.md`.
-2. 3E-converted Fallen Arm saves already on a Wii/3DS (L-O): free pocket space before the reunion or re-convert.
-3. Fallen Arm reunions 269 → 276 and 276 → 283 not played; story beyond the sample; real hardware: untested.
+1. No game played after a 3G conversion: the order is proven on game-written rows, but a 3G export has not been
+   loaded in the Wii/3DS games yet.
+2. L-R: slot 03 of the report (party entry 42) stays refused until the entry is understood.
+3. L-S: a 3F-era Wii/3DS export with skills linked afterwards in the Wii/3DS game holds mixed rows and is refused
+   (workaround: unlink, convert, link again in the DE).
+4. Everything in 3F's list still applies: Wii reunion 288 → 291 not played (L-N), story beyond the sample, real
+   hardware.

@@ -262,15 +262,25 @@ class TestAdversarial(unittest.TestCase):
                 self.assertEqual(shared(x.main_output)["party"], party)
 
     def test_foreign_skill_ids_in_the_active_fiora_are_refused(self):
-        """Record 8 after the rejoin holding Fiora-3 skill ids (51-75) is not guessed at: refused."""
+        """Record 8 after the rejoin holding Fiora-3 skill ids (51-75). Phase 3G (G2): in a skill TREE this is what
+        the Wii game writes itself (genuine save, GitHub issue 1: nodes learned before she left keep their Fiora-3
+        ids), so it converts with the learned count kept; in a LINK row it is still not guessed at: refused."""
         d = fresh("adv_ids")
-        b = bytearray(rd(to_wii(de(291), os.path.join(d, "src")).main_output))
+        src = rd(to_wii(de(291), os.path.join(d, "src")).main_output)
+        b = bytearray(src)
         for k in (3, 8):
             o = CHAR_BASE + CHAR_SIZE * k + 0x1F4 + 2
             b[o] = 51
         p = os.path.join(d, "w")
         open(p, "wb").write(xc3d.fix_wii_checksums(bytes(b)))
-        out = os.path.join(d, "o")
+        r = xs.wii_to_de(xs.WiiToDeRequest(wii=p, out=os.path.join(d, "o"), template=H.DE_TPL))
+        self.assertEqual(shared(r.main_output)["characters"][8]["skill_learned"],
+                         shared(de(291))["characters"][8]["skill_learned"])
+        b = bytearray(src)
+        b[CHAR_BASE + CHAR_SIZE * 1 + 0x1F4 + 13 * 10 + 2] = 53        # Shulk's Fiora row (last): a Fiora-3 id
+        p = os.path.join(d, "w_link")
+        open(p, "wb").write(xc3d.fix_wii_checksums(bytes(b)))
+        out = os.path.join(d, "o_link")
         self.refused(lambda: xs.wii_to_de(xs.WiiToDeRequest(wii=p, out=out, template=H.DE_TPL)), out)
 
     def test_character_8_before_the_era_is_refused(self):
