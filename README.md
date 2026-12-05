@@ -16,13 +16,14 @@ progress and prepares an up-to-date save for each device.
 
 ## Status
 
-**Release candidate 3G-rc1. Experimental and emulator-tested.** All six directions have been run on real saves in
+**Release candidate 3H-rc1. Experimental and emulator-tested.** All six directions have been run on real saves in
 emulators, and most have been played after conversion. Nothing has been tested on real consoles. Keep backups of
 your saves.
 
-**New in 3G:** Wii and 3DS saves with skills linked from Dunban, Sharla, Riki, Melia or Fiora convert to the DE
-again. Earlier versions read the Wii/3DS skill-link rows in the wrong order, refused those saves, and placed links
-in the wrong rows when exporting to the Wii/3DS. Details: [PHASE3G_SUMMARY.md](PHASE3G_SUMMARY.md).
+**New in 3H:** Wii and 3DS saves where a story character travels with the party as a guest (such as Alvis) convert
+to the DE. Earlier versions refused them because of an "unexplained party entry". Exports from the DE to the Wii/3DS
+now keep that guest too. Details: [PHASE3H_SUMMARY.md](PHASE3H_SUMMARY.md). 3G fixed the order of the skill-link
+rows: [PHASE3G_SUMMARY.md](PHASE3G_SUMMARY.md).
 
 | Direction | Status | What was checked |
 |---|---|---|
@@ -40,7 +41,7 @@ with no loss. Details: [THREE_WAY_COMPATIBILITY.md](THREE_WAY_COMPATIBILITY.md),
 
 ## Download
 
-[`XCSaveConverter-3G-rc1-win-x64.zip`](https://github.com/thekojac304/xenoblade-save-converter/releases/download/3G-rc1/XCSaveConverter-3G-rc1-win-x64.zip) is on the [3G-rc1 release](https://github.com/thekojac304/xenoblade-save-converter/releases/tag/3G-rc1). It's a portable Windows 10/11 x64
+[`XCSaveConverter-3H-rc1-win-x64.zip`](https://github.com/thekojac304/xenoblade-save-converter/releases/download/3H-rc1/XCSaveConverter-3H-rc1-win-x64.zip) is on the [3H-rc1 release](https://github.com/thekojac304/xenoblade-save-converter/releases/tag/3H-rc1). It's a portable Windows 10/11 x64
 folder and needs no installation or Python:
 
 - `XCSaveConverter.exe` is the desktop app, with a **Sync Hub** tab and a **Convert one save** tab.
@@ -113,10 +114,10 @@ From [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) and [SYNC_KNOWN_LIMITATIONS.md
 - **Re-convert old Fallen Arm saves.** Saves converted by 3E during a Fallen Arm split should be re-converted with 3F
   before you play the reunion on the Wii or 3DS.
 - **Re-export old DE → Wii/3DS saves.** Exports made by 3F or older placed some skill links in the wrong rows. They
-  still convert back to the DE correctly, but exporting again with 3G gives the Wii/3DS game the right rows.
+  still convert back to the DE correctly, but exporting again with 3G or later gives the Wii/3DS game the right rows.
 - **Refused by design.** Format-v7 DE saves must first be re-saved in DE 2.0. Only the game versions named at the top
-  were tested (Wii SX4E, 3DS USA v1.0). Wii/3DS saves with an unexplained party entry (seen once, entry 42) are
-  refused rather than guessed.
+  were tested (Wii SX4E, 3DS USA v1.0). Anything the converter can't identify, such as a guest NPC that isn't the
+  same character in both games, is refused rather than guessed.
 - **Platform behaviour differs.** For example, the DE recomputes some skill-link unlocks. The converter carries over
   whatever the game wrote.
 

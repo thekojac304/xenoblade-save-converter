@@ -53,6 +53,30 @@ def id_order_rows(w):
     return xc3d.fix_wii_checksums(bytes(b))
 
 
+def b3_layout(w):
+    """Phase 3H: id_order_rows, plus Wii party words 9-11 (the guest list, e.g. Alvis at s232) and their THUM copy
+    cleared - the frozen 3B engine reads those words as party members; 2A-3G exports left them empty."""
+    import struct
+    import wii_save
+    import xc3d
+    b = bytearray(id_order_rows(w))
+    struct.pack_into(">3I", b, wii_save.GUESTS, 0, 0, 0)
+    struct.pack_into(">3I", b, wii_save.THUM_GUESTS, 0, 0, 0)
+    return xc3d.fix_wii_checksums(bytes(b))
+
+
+def with_guests_3ds(x3, guests, template):
+    """Phase 3H: a 3DS save with the guest words a 3H export carries (as the 3DS game keeps them on a re-save)."""
+    import struct
+    import wii_save
+    import xc3d
+    b = bytearray(xc3d.transcode(xc3d.unpack(x3), "wii"))
+    g = list(guests) + [0] * (3 - len(guests))
+    struct.pack_into(">3I", b, wii_save.GUESTS, *g)
+    struct.pack_into(">3I", b, wii_save.THUM_GUESTS, *g)
+    return H.to_3ds(xc3d.fix_wii_checksums(bytes(b)), template=template)
+
+
 def shared(img):
     s = canon.from_de(img, T)["shared"]
     return s
@@ -80,7 +104,10 @@ class TestB3Regression(Base):
         d = F.fresh("b3_a5")
         r1 = s3.convert3(s3.ThreeDSRequest("de_to_3ds", source=H.DE_S232, out=os.path.join(d, "a"),
                                            template=H.X3_USER, overflow="sidecar"))
-        p = H.put(os.path.join(d, "in", "monado01"), H.x3_a5_played())
+        # Phase 3H: a5 is the 3DS game's save of a 3A export (no Alvis); 3H gets it as the game would have saved the
+        # 3H export r1 (guest words [42]), the frozen 3B engine the original (it reads those words as party members)
+        p = H.put(os.path.join(d, "in", "monado01"), with_guests_3ds(H.x3_a5_played(), [42], H.X3_A5))
+        p3b = H.put(os.path.join(d, "in_b3", "monado01"), H.x3_a5_played())
         r2 = s3.convert3(s3.ThreeDSRequest("3ds_to_de", source=p, out=os.path.join(d, "b"), record=r1.sidecar_path,
                                            current=H.DE_S232))
         orig, back = rd(H.DE_S232), rd(r2.main_output)
@@ -92,7 +119,7 @@ class TestB3Regression(Base):
         self.assertEqual(len(b["crystal"]), 176)
         # gameplay state: identical to what the 3B engine produced (only DE-only bytes differ)
         r = subprocess.run([sys.executable, BASELINE, "convert3", json.dumps(dict(
-            direction="3ds_to_de", source=p, out=os.path.join(d, "b3b"), record=r1.sidecar_path,
+            direction="3ds_to_de", source=p3b, out=os.path.join(d, "b3b"), record=r1.sidecar_path,
             current=H.DE_S232))], capture_output=True, text=True, timeout=600)
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
         b3 = rd(json.loads(r.stdout.strip().splitlines()[-1])["main_output"])
@@ -172,7 +199,7 @@ class TestInventoryMutations(Base):
         w = F.make_newest(self.w, "weapon", ws)          # same slot, same item, now acquired last
         back, _ = self.back(w, "replaced")
         self.assertNotIn(3, F.fav_slots(back, "weapon"))
-        p = H.put(os.path.join(self.d, "replaced_b3", "monado01"), id_order_rows(w))     # 3G: 3B row layout
+        p = H.put(os.path.join(self.d, "replaced_b3", "monado01"), b3_layout(w))     # 3G/3H: 3B layout
         old = baseline_wii_to_de(p, self.sc, self.de_p, os.path.join(self.d, "replaced_b3_out"))
         self.assertIn(3, F.fav_slots(old, "weapon"))             # 3B defect, documented
         self.assertEqual(shared(old), shared(back))              # gameplay state identical
@@ -230,7 +257,7 @@ class TestSafetyNet(Base):
         """For every mutation above, the result's shared state equals the 3B engine's result."""
         w = F.remove(F.make_newest(self.w, "material", 5), "crystal", 0)
         back, _ = self.back(w, "net")
-        p = H.put(os.path.join(self.d, "net_b3", "monado01"), id_order_rows(w))          # 3G: 3B row layout
+        p = H.put(os.path.join(self.d, "net_b3", "monado01"), b3_layout(w))          # 3G/3H: 3B layout
         old = baseline_wii_to_de(p, self.sc, self.de_p, os.path.join(self.d, "net_b3_out"))
         self.assertEqual(shared(old), shared(back))
         self.assertEqual(canon.from_de(old, T)["de_only"]["characters"], canon.from_de(back, T)["de_only"]["characters"])

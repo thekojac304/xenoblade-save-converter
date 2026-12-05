@@ -33,7 +33,7 @@ import xcservice as xs
 
 Refused = safeio.Refused
 REFUSALS = xs.REFUSALS + (xc3d.FormatError,)
-CONVERTER_VERSION = "3G-rc1"   # 3F-rc1, 3E-rc1, 3D-rc1, 3C-rc1, 3A-rc1 until 3B
+CONVERTER_VERSION = "3H-rc1"   # 3G-rc1, 3F-rc1, 3E-rc1, 3D-rc1, 3C-rc1, 3A-rc1 until 3B
 RECORD_SCHEMA = "xc1-record/3"
 DIRECTIONS3 = {"wii_to_3ds": ("wii", "3ds"), "3ds_to_wii": ("3ds", "wii"), "de_to_3ds": ("de", "3ds"),
                "3ds_to_de": ("3ds", "de")}

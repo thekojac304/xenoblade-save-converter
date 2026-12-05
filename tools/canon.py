@@ -156,6 +156,32 @@ def main_chars(story):
     return (1, 2, fiora(story), 4, 5, 6, 7)
 
 
+# Phase 3H (L-R): NPCs travelling with the party ("guests", script command makeGuestParty in both games): Wii party
+# words 9-11, DE party block +0x20 / count +0x28. Ids are FLD_npclist rows, which the DE kept from the Wii table.
+GUEST_SLOTS = 3
+
+
+def guest_problems(guests, T):
+    """Reasons a guest list cannot be carried between the games (refused, never guessed): more than the Wii's three
+    words, or an id that is not the same NPC in both FLD_npclist tables - same name (rows with a text name), else the
+    same model. Evidence: phase3h/scripts/guest_evidence.py."""
+    out = []
+    if len(guests) > GUEST_SLOTS:
+        out.append(f"{len(guests)} NPCs travel with the party; the Wii/3DS games keep {GUEST_SLOTS}")
+    wn, dn = T.get("w_npc") or {}, T.get("d_npc") or {}
+    for g in guests:
+        w, d = wn.get(g), dn.get(g)
+        named = bool(w) and not str(w["name"]).isdigit()
+        same = bool(w and d) and (
+            (named and (T.get("d_npc_name") or {}).get(d["name"]) == w["name"]) or
+            (not named and bool(w["resource"]) and
+             ((T.get("d_npc_model") or {}).get(d["resource"]) or "")[:6] == w["resource"][:6]))
+        if not same:
+            out.append(f"NPC {g}{' (' + w['name'] + ')' if named else ''} travels with the party but is not the same "
+                       "character in both games' NPC tables")
+    return out
+
+
 def unsupported_party(shared):
     """Party members that cannot exist at this scenario: guests 9-13 (prologue/scene characters, never in a saved party
     in 359 real saves), DE-only 14+, and the inactive Fiora form (8 before scenario 275, 3 from 275)."""
@@ -265,6 +291,8 @@ def from_wii(wii, T, name="<wii>"):
                            if fm.wii_get(wii, 0x220 + q) not in (254, 255) and any(qc.wii_to_de(wii, q))},
     }
     _stored_gear(shared, "wii", wii, T, ir)
+    if ir["guests"]:                 # Phase 3H: only when present (saves without guests keep their canonical state)
+        shared["guests"] = list(ir["guests"])
     wii_only = {
         "exp_accum": {k: ir["characters"][k]["exp_accum"] for k in mc},
         "hold16": {g: fm.wii_get(wii, g) for g in fte.HOLD16},
@@ -371,6 +399,8 @@ def from_de(de, T, name="<de>"):
                            if fm.de_get(de, 0x220 + q) not in (254, 255) and any(de[qc.DE_QC + 8 * q:qc.DE_QC + 8 * q + 8])},
     }
     _stored_gear(shared, "de", de, T)
+    if d["guests"]:                  # Phase 3H
+        shared["guests"] = list(d["guests"])
     de_flags = {g: fm.de_get(de, g) for g in de_only_flag_ids()}
     de_only = {
         "version": d["version"], "characters": de_only_chars, "items": de_only_items,

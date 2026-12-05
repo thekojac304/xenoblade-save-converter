@@ -22,6 +22,12 @@ SECTIONS = [("THUM", 0x10, 0x20, 0x9CA0), ("FLAG", 0xA020, 0xA030, 0xB244), ("GA
 GAME = 0xB260                    # memcpy 0x41F0 bytes of the game-state object, then 14 character records
 CHAR_BASE, CHAR_SIZE, N_CHARS = GAME + 0x41F0, 0x304, 14   # record k = character ID k (0 unused)
 PARTY = 0xD1FE                   # u16 per member, stride 4 (game object +0x1F9E)
+# Phase 3H (L-R): the party struct (game object +0x1F98) holds 12 u32 words. Words 0-8 are members (3 battle + 6
+# reserve: validator 0x8009ED98, lookup 0x8009ED1C); words 9-11 are the GUEST list, written only by the script command
+# makeGuestParty (0x80049F84): FLD_npclist ids of NPCs travelling with the party (42 = Alvis), 0 = empty. The THUM
+# header keeps a copy of all 12 words at +0x34 (guests at +0x58). Evidence: phase3h/scripts/guest_evidence.py.
+PARTY_MEMBERS = 9
+GUESTS, THUM_GUESTS, GUEST_WORDS = 0xD220, 0x58, 3
 CHAR_NAMES = {1: "Shulk", 2: "Reyn", 3: "Fiora", 4: "Dunban", 5: "Sharla", 6: "Riki", 7: "Melia", 8: "Fiora (Mechon)",
               9: "Dickson", 10: "Mumkhar", 11: "Alvis", 12: "Dunban (prologue)", 13: "Dunban (alt)"}
 EQUIP_SLOTS = ["head", "body", "arm", "legs", "feet", "weapon"]
@@ -264,6 +270,11 @@ def decode_items(d):
     return out
 
 
+def guests(d):
+    """Phase 3H: NPC ids travelling with the party (party words 9-11 in order, empty words skipped)."""
+    return [g for g in (be("I", d, GUESTS + 4 * i) for i in range(GUEST_WORDS)) if g]
+
+
 def decode(path):
     return decode_bytes(load(path), path)
 
@@ -272,11 +283,11 @@ def decode_bytes(d, source="<bytes>"):
     if d[:4] != b"USRD":
         raise ValueError("not a Wii XC1 save")
     path = source
-    party = [be("H", d, PARTY + 4 * i) for i in range(12)]
+    party = [be("H", d, PARTY + 4 * i) for i in range(PARTY_MEMBERS)]     # Phase 3H: words 9-11 are guests
     return {
         "source": path, "crc_ok": check_crcs(d),
         "scenario": be("H", d, 0xA0B2), "map": be("I", d, GAME), "play_time_s": be("I", d, 0x11EB0),
-        "party": [p for p in party if p],
+        "party": [p for p in party if p], "guests": guests(d),
         "characters": [decode_char(d, k) for k in range(N_CHARS)],
         "items": decode_items(d),
     }

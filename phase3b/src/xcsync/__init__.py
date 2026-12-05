@@ -13,4 +13,4 @@ The conversion engine (tools/xcservice, phase3a/src/xc3dservice) is called, neve
 """
 HUB_SCHEMA = "xc1-synchub/1"
 GENERATION_SCHEMA = "xc1-generation/1"
-APP_VERSION = "3G-rc1"
+APP_VERSION = "3H-rc1"

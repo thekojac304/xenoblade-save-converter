@@ -1,4 +1,29 @@
-# Known limitations (XC Save Converter 3G-rc1), ranked by impact
+# Known limitations (XC Save Converter 3H-rc1), ranked by impact
+
+## What 3H changed in this list
+
+3H carries the **NPCs travelling with the party**, the guest list (L-R, GitHub issue 1 slot 03). Wii party slots 9–11
+are not party members. The script command `makeGuestParty` writes NPC numbers there, and the DE keeps the same numbers
+at party block +0x20 (42 = Alvis in both games). Evidence and details: `PHASE3H_SUMMARY.md`,
+`phase3h/scripts/guest_evidence.py`. The 3G copy of this file is in `phase3h\docs\previous_3G`.
+
+| Item | 3G | 3H |
+|---|---|---|
+| L-R: Wii/3DS → DE with an NPC travelling with the party (issue 1 slot 03, story 170: Alvis) | **refused** (`party member(s) [42] cannot be in the party`) | converted with the same party and guest list; the unchanged return to the Wii is byte-identical |
+| DE → Wii/3DS while an NPC travels with the party (the DE's own saves at story 232–241: Alvis) | converted, but the guest was left out on the Wii/3DS side | the guest goes to Wii party slots 9–11 and their copy in the save header |
+| DE → Wii/3DS with a party change, onto a Wii save with a guest | the guest slots were cleared | only slots 0–8 (members) are rewritten; the guest slots follow the DE |
+| Returns of exports made by 3G or older (guest left out) | — | with the conversion record (as the Sync Hub always returns), when the session did not change the guests, the destination keeps its own list (the DE keeps Alvis; the Wii keeps its guest). The Sync Hub accepts exactly that difference |
+| Guest characters 9–13 (Dickson, Mumkhar, Alvis, Dunban's prologue records) in the battle party | refused | unchanged: refused. These are character records, not the NPC guest list |
+
+## New in 3H
+
+| # | Limit | Detail | Severity |
+|---|---|---|---|
+| L-U | **A guest NPC the two games don't share is refused** | A guest whose number is not the same NPC in both games' NPC tables (same name; for unnamed rows, the same model) is refused, as is a DE guest list longer than the Wii's three slots. Nothing is written. Neither has been seen in any save. | Low (not seen) |
+
+---
+
+# Known limitations (3G-rc1 text, still valid except where the tables above say otherwise)
 
 ## What 3G changed in this list
 
@@ -21,7 +46,7 @@ file is in `phase3g\docs\previous_3F`.
 
 | # | Limit | Detail | Severity |
 |---|---|---|---|
-| L-R | **A party list entry after the party is refused** | One slot of the issue-1 save (story 170) holds the value 42 in party entry 9, after four empty entries; none of 223 other Wii saves has anything past entry 6. What the game does with it is not known, so the save is refused (`party member(s) [42]`) rather than guessed. The same playthrough converts at story 160. | Low (one save seen) |
+| L-R | **A party list entry after the party is refused** (3G-rc1) — **fixed in 3H-rc1** | One slot of the issue-1 save (story 170) holds 42 in Wii party word 9. Phase 3H found that words 9-11 are not party members but the list of NPCs travelling with the party (script command `makeGuestParty`; 42 = Alvis), which the DE keeps at party block +0x20 with the same ids; 3H-rc1 carries it both ways (3H table above). 3G-rc1 refuses the slot (`party member(s) [42]`), and its DE → Wii exports at story 232-241 leave Alvis out on the Wii side. | Fixed (3H-rc1) |
 | L-S | **3F-era exports with skills linked afterwards on the Wii/3DS** | A save exported by 3F or older keeps its rows in the old order (3G rewrites a character's rows only when it converts a change to that character). If you then link new skills in the Wii/3DS game, a row can hold skills of two characters, and the save is refused (`char:skill_link_row`), nothing written. Fix: in the game, remove the links of the character named, convert, and link them again in the DE (or re-export from the DE with 3G). Unlocked slots that the Wii/3DS game raised on a 3F-era export can come back to the DE under another character's row (the DE never lowers them). If neither the links nor the unlocked slots tell a 3F-era record's layout apart, it is read in the games' order; in every save checked (36 fixtures, `phase3g/logs/legacy_layout_survey.json`) the rows concerned then hold equal slot counts, so nothing changes. | Low (3F users who linked skills on the Wii/3DS) |
 | L-T | **Fiora-8's early skill nodes after a Wii → DE → Wii trip** | When her record changes in the DE, the Wii record is rewritten with her own skill ids (176+), as 3D-3F always did and the Wii game accepts; nodes she learned before leaving then show her own skill at that position (e.g. "Mechonis Equipment" instead of "Medium Equipment"), as the DE shows them. Unchanged returns keep the Wii's bytes. | Cosmetic |
 
@@ -132,7 +157,7 @@ defect (D3). The 3D copy of this file is in `phase3e\docs\previous_3D`. Mapping:
 | Load-menu picture and save time of a converted 3DS save | The picture and the shown save time come from the 3DS destination save until the game saves again; area, level, party and play time are correct [game]. | Cosmetic |
 | Five save regions have inferred types | GAME 0xB2A8-0xB2B8, 0xD22C-0xD25C, 0xF3F0-0xF410 and character +0x1A0-+0x1F4: carried reversibly, meaning on the other platform inferred from data (zero or identical defaults in all samples) [data]. No game run showed a problem. | Low |
 | 3DS `specialmode` file | Special Mode / extras, not a playthrough: not converted (kept unchanged in the Checkpoint folder). | - |
-| Fiora's second form / guests | Carried between Wii and 3DS (lossless). Towards DE: character 8 converted from 275 (3D); guests refused. | Low |
+| Fiora's second form / guests | Carried between Wii and 3DS (lossless). Towards DE: character 8 converted from 275 (3D); guest characters 9–13 in the party refused (NPCs travelling with the party: carried since 3H). | Low |
 | Junk bytes between Wii save sections | The Wii leaves memory leftovers outside every section; they are not data and are not carried to the 3DS (a Wii -> 3DS -> Wii trip writes zeros there). | - |
 | GUI tested on this PC only | As 2H; the 2H display tests pass on the real display, 4 of them fail only under an off-screen Qt platform (same for the 2H GUI). | Low |
 
@@ -241,7 +266,8 @@ Severity: **High** = can block your normal use or lose progress if ignored · **
 ## Not tested at all
 
 - A full Wii or 3DS quest completion after an export; Wii/3DS story transitions other than 154 → 156.
-- The rejoin and reunion events themselves on the Wii/3DS (L-F); guest party members (refused).
+- The rejoin and reunion events themselves on the Wii/3DS (L-F); guest characters 9–13 in the party (refused).
+- A 3H export with an NPC travelling with the party (Alvis), loaded in the Wii, 3DS or DE game.
 - Completing a gem craft in either game, then converting.
 - A real Wii item pickup followed by re-import. The aging rule is read from code [code]; the re-import logic is
   tested with that rule [static].

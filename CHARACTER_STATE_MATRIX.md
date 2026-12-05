@@ -1,12 +1,12 @@
-# Character state matrix (3D-rc1, updated for 3E-rc1 and 3F-rc1)
+# Character state matrix (3D-rc1, updated for 3E-rc1 to 3H-rc1)
 
 Every character record of the three games, what it means, and what the converter does with it. Evidence tags as in
 the earlier reports: **[game]** = written or shown by a real game (Monado / Dolphin / Azahar run, or a genuine save),
 **[code]** = read from the game's code, **[table]** = the game's own data tables, **[static]** = converter analysis only.
-Sections 1-5 are the 3D text (3E/3F changes are marked there); section 0 is the current state. The 3E copy:
-`phase3f/docs/previous_3E/CHARACTER_STATE_MATRIX.md`.
+Sections 1-5 are the 3D text (3E-3H changes are marked there); section 0 is the current state. The 3E copy:
+`phase3f/docs/previous_3E/CHARACTER_STATE_MATRIX.md`; the 3G copy: `phase3h/docs/previous_3G/CHARACTER_STATE_MATRIX.md`.
 
-## 0. Current support (3F-rc1)
+## 0. Current support (3F-rc1; 3H adds the NPC guest list)
 
 | Character state | DE → Wii/3DS | Wii/3DS → DE | Wii ↔ 3DS | Played by a game after conversion |
 |---|---|---|---|---|
@@ -14,6 +14,7 @@ Sections 1-5 are the 3D text (3E/3F changes are marked there); section 0 is the 
 | Fiora's first form (3), scenario < 275 | ✓ | ✓ | ✓ | ✓ |
 | Fiora's later form (8), scenario ≥ 275, in the party | ✓ (3D) | ✓ | ✓ | load/save Wii, 3DS, DE (3D); reunion party 3DS (3F) |
 | 3 in a party at ≥ 275, 8 at < 275, guests 9-13 in a party | refused | refused | carried (same game) | — |
+| NPCs travelling with the party (guest list, e.g. Alvis = NPC 42; not characters 9-13) | ✓ (3H) | ✓ (3H) | ✓ | not played after a 3H conversion; the Wii game played a save without its guest (2F) |
 | Away in a story split with stored gear: 1, 2, 4, 5, 6, 7 | ✓ (3E) + reunion room (3F, F1) | ✓ | ✓ | Alcamoth reunions Wii/3DS/DE (3E); Fallen Arm 288 → 291 on the 3DS and DE (3F: Shulk, Reyn, Sharla) |
 | **Away with stored gear: Fiora's later form (8), scenario 288** | **✓ (3F)** + reunion room | **✓ (3F)** | ✓ | **DE (native) and 3DS (converted): her gear and both gems returned exactly**; Wii not played (locked workstation) |
 | Fiora-8 stored while the join mask lacks bit 8 (never seen) | refused (3F guard: the game would re-initialise her) | refused | carried | — |
@@ -91,7 +92,8 @@ separate character from then on (DE) — on the Wii only the skill object is kep
 | record 8 at ≥ 275 holding foreign (Fiora-3) skill ids | 3D–3F: **refused**. **3G (G2): converted** - a genuine Wii save (GitHub issue 1, story 332) has tree 0 = `[51, 52, 178, 179]`: nodes learned before she left keep their Fiora-3 ids, later nodes get her own. The DE gets the learned counts (`phase2c.SKILL_ID_ALT = {8: 50}`, skill trees only); Fiora-3 ids in a link row are still refused |
 | skill-link rows (every character) | **3G (G1):** Wii/3DS rows 5..10 are Shulk, Reyn, Dunban, Sharla, Melia, Riki, Fiora (3 or 8) without the character itself (`canon.WII_LINK_ORDER`); 2C–3F used id order. The Fiora row is the last one |
 | records 3 and 8 skill objects differ in the Wii base | 3G (G3): genuine saves can differ by one link-state or pad byte; synced only when the conversion changed the active record |
-| guest in the party | refused (all directions involving the DE); Wii ↔ 3DS carries the party unchanged (same game) |
+| guest character (9-13) in the party | refused (all directions involving the DE); Wii ↔ 3DS carries the party unchanged (same game) |
+| NPC guest list (script command `makeGuestParty`) | **3H:** Wii party words 9-11 (save 0xD220, header copy 0x58) = DE party block +0x20 (u16 ids) with the count at +0x28; FLD_npclist ids, the same NPC in both games (42 = Alvis). Carried both ways; an id that is not the same NPC in both tables, or more than 3 in the DE, is refused (L-U). 2A-3G read word 9 as a party member (L-R) |
 | main characters away in a story split, holding real gear in the stored-equipment table (DE 0x3BB50 / Wii staging slot 150+id) | 3D: **refused (D2)** unless the destination stores the same gear or itself has them away (return to the playthrough's own save); see section 5. **3E: translated (1, 2, 4-7); 3F: also Fiora-8, with the reunion room (section 0)** |
 
 ## 5. Stored equipment of members who are away (D2)

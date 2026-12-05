@@ -222,6 +222,12 @@ def compatibility(cd, de, T):
         problems.append(f"party member(s) {canon.unsupported_party(s)} cannot be in the party at scenario "
                         f"{s['story']} (9-13 are prologue guests; Fiora is character 3 before scenario 275 and "
                         "character 8 from 275)")
+    # Phase 3H (L-R): NPCs travelling with the party -> Wii party words 9-11
+    if de_save.guest_count(de) > canon.GUEST_SLOTS:
+        problems.append(f"{de_save.guest_count(de)} NPCs travel with the party; the Wii/3DS games keep "
+                        f"{canon.GUEST_SLOTS}")
+    else:
+        problems += canon.guest_problems(s.get("guests", []), T)
     for k, c in s["characters"].items():
         if not 1 <= c["level"] <= 99:
             problems.append(f"character {k} level {c['level']}")
@@ -303,14 +309,16 @@ def _base_char(base, k):
 
 
 def build(de, base, T, lineage=True, minimap_min_fraction=1.0, de_name="<de>", base_name="<wii base>",
-          overflow="refuse", instances=None):
+          overflow="refuse", instances=None, exported_de=None):
     """-> (wii bytes, log, deferred). Raises IncompatibleError on states the Wii cannot represent.
     overflow: 'refuse' (default) - more items than the Wii box holds is an error; 'sidecar' - unequipped,
     unreferenced items beyond the Wii capacity (highest DE slots first) are deferred to the sidecar.
     instances (Phase 3C): {box: set of DE slots} holding the SAME item as the DE save this base was exported to (same
     slot, same id, same DE acquisition serial - DE never reuses a serial). Only those items keep the base's Wii-only
     record bytes (equipment header low bits, crystal byte +0x16); a different item in that slot - e.g. an identical
-    one bought after the old one was sold - is encoded fresh. None = the 3B rule (same slot and same content)."""
+    one bought after the old one was sold - is encoded fresh. None = the 3B rule (same slot and same content).
+    exported_de (Phase 3H): the DE save the sidecar's Wii -> DE export wrote (a return); NPCs travelling with the party
+    that the DE session did not change keep the Wii base's own list."""
     if de_save.layout(de)["version"] not in (7, 10):
         raise IncompatibleError("not a DE v7/v10 save")
     if base[:4] != b"USRD" or wii_save.check_container(base):
@@ -594,8 +602,19 @@ def build(de, base, T, lineage=True, minimap_min_fraction=1.0, de_name="<de>", b
     # ---- party, money, play time, map, position, collectopaedia, clock
     party = s["party"] + [0] * (12 - len(s["party"]))
     if s["party"] != sb["party"]:
-        for i, p in enumerate(party):
+        for i, p in enumerate(party[:wii_save.PARTY_MEMBERS]):   # Phase 3H: words 9-11 are the guests (below)
             img.put(PARTY + 4 * i, "H", p)
+    # Phase 3H (L-R): NPCs travelling with the party -> words 9-11 and their THUM copy. A return keeps the Wii's own
+    # list when the DE session did not change it (an export by 3G or older carried the DE template's list)
+    g, gb = s.get("guests", []), sb.get("guests", [])
+    if g != gb:
+        if exported_de is not None and de_save.guests(exported_de) == g:
+            log["guests_kept_from_base"] = gb
+        else:
+            for i in range(wii_save.GUEST_WORDS):
+                v = g[i] if i < len(g) else 0
+                img.put(wii_save.GUESTS + 4 * i, "I", v)
+                img.put(wii_save.THUM_GUESTS + 4 * i, "I", v)
     img.put(ITEM + 0x120E8, "I", min(s["money"], 999_999_999))
     pt = min(s["play_time_s"], 35999999)
     h, m, sec = pt // 3600, pt // 60 % 60, pt % 60

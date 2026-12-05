@@ -47,6 +47,11 @@ def tables():
         "w_grow": rows(w, "BTL_growlist"), "w_equip": rows(w, "ITM_equiplist"), "w_wpn": rows(w, "ITM_wpnlist"),
         "w_drop": rows(w, "ITM_dropcrystallist"), "w_crys": rows(w, "ITM_crystallist"),
         "d_equip": rows(d, "ITM_equiplist"), "d_wpn": rows(d, "ITM_wpnlist"), "w_link": rows(w, "BTL_PSVlink"),
+        # Phase 3H: NPCs that travel with the party as guests (canon.guest_problems)
+        "w_npc": {r["id"]: r for r in w.get("FLD_npclist", {}).get("rows", [])},
+        "d_npc": {r["id"]: r for r in d.get("FLD_npclist", {}).get("rows", [])},
+        "d_npc_name": {r["id"]: r["name"] for r in d.get("gb:FLD_npclist_ms", {}).get("rows", [])},
+        "d_npc_model": {r["id"]: r.get("model", "") for r in d.get("KP_list", {}).get("rows", [])},
     }
 
 

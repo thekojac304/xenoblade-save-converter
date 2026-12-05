@@ -159,11 +159,13 @@ class Issue1(unittest.TestCase):
         _, tal = phase2c.main(issue("monado02"), write=False, wii_bytes=bytes(w), T=T)
         self.assertTrue(tal.c["char:skill_link_row"]["unresolved"])
 
-    def test_slot_3_party_entry_is_still_refused_open_issue(self):
-        """Open (3G): party entry 9 holds 42 after four empty entries; not explained, so not guessed."""
-        with self.assertRaises(Exception) as cm:
-            self.convert("monado03")
-        self.assertIn("[42]", str(cm.exception))
+    def test_slot_3_converts_with_its_guest(self):
+        """Phase 3H (was: refused as party entry 42, open issue L-R): Wii party words 9-11 are the guest list
+        (makeGuestParty), 42 = Alvis; the DE keeps it at party block +0x20 (phase3h/tests, scripts/guest_evidence.py)."""
+        import de_save
+        r = self.convert("monado03")
+        d = de_save.decode(r.main_output)
+        self.assertEqual((d["party"], d["guests"]), ([1, 2, 5, 4, 6], [42]))
 
 
 @unittest.skipUnless(have(DE291, W150, DE_TPL), "3D fixtures not present")

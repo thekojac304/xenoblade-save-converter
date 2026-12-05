@@ -469,6 +469,8 @@ def wii_to_de(r, progress=None):
         # Phase 3E: stored gear the Wii session did not change keeps the DE's own entries (re-import 3-way)
         kept = tuple(f"/stored_gear/{k}" for k in (log.get("stored_gear") or {}).get("kept_from_de", ()))
         hard = [d for d in hard if not (kept and d[0].startswith(kept))]
+    if "guests_kept_from_de" in log:     # Phase 3H: guests the Wii session did not change stay the DE save's own
+        hard = [d for d in hard if d[0] != "/guests"]
     if hard:
         raise Refused(f"independent read-back differs from the Wii state: {hard[:5]}")
     co = canon.from_de(out, T)
@@ -529,6 +531,7 @@ def de_to_wii_convert(r, progress=None):
             base = cur_wii       # same shared state, newer Wii-exclusive state: keep it
         lineage, base_name, parent, base_dir = True, "sidecar original Wii", sc, None
         instances = same_instances(scmod.output_image(sc), de)
+        exported = scmod.output_image(sc)                       # Phase 3H: guests three-way
         inputs.update(sidecar=(r.sidecar, scmod.dumps(sc).encode()), current_wii=(r.current_wii, cur_wii or b""))
     else:
         if not r.base:
@@ -538,13 +541,16 @@ def de_to_wii_convert(r, progress=None):
         base = load_wii(r.base, "--base")
         progress("check")
         lineage, base_name, parent, instances = r.same_playthrough, r.base, None, None
+        exported = None
         base_dir = os.path.dirname(os.path.abspath(r.base))
         inputs["base"] = (r.base, base)
     progress("translate")
     out, log, deferred = de_to_wii.build(de, base, T, lineage=lineage, de_name=r.de, base_name=base_name,
-                                         overflow=r.overflow, instances=instances)
+                                         overflow=r.overflow, instances=instances, exported_de=exported)
     progress("verify")
     diffs = de_to_wii.verify(out, de, T, deferred, log["remap"])
+    if "guests_kept_from_base" in log:   # Phase 3H: guests the DE session did not change stay the Wii save's own
+        diffs = [d for d in diffs if d[0] != "/guests"]
     if diffs:
         raise Refused(f"independent read-back differs from the DE state: {diffs[:5]}")
     sc_new = scmod.make("de_to_wii", de, out, canon.from_de(de, T), canon.from_wii(out, T), deferred=deferred,

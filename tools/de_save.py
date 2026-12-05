@@ -70,6 +70,19 @@ def decode_box(d, name, typ, off, size, n):
     return out
 
 
+def guest_count(d):
+    """Phase 3H (L-R): number of NPCs travelling with the party (v10 party block +0x28, u64; set by makeGuestParty
+    0x515290 -> 0xB8360, save data +0x154608). The v7 block was not examined: 0."""
+    L = layout(d)
+    return le("Q", d, L["party"] + 0x28) if L["version"] == 10 else 0
+
+
+def guests(d):
+    """Phase 3H: their FLD_npclist ids (party block +0x20, u16 x 4 slots, in order; slots past the count are ignored)."""
+    L = layout(d)
+    return [le("H", d, L["party"] + 0x20 + 2 * i) for i in range(4)][:guest_count(d)]
+
+
 def decode(path):
     with open(path, "rb") as f:
         return decode_bytes(f.read(), path)
@@ -82,6 +95,7 @@ def decode_bytes(d, path="<bytes>"):
         "source": path, "version": le("I", d, 0), "layout": L, "play_time_s": le("I", d, 4),
         "story": le("H", d, 0xDF0), "money": le("I", d, MONEY),
         "party": [le("H", d, L["party"] + 2 * i) for i in range(12)][:party_n],
+        "guests": guests(d), "guest_count": guest_count(d),
         "characters": {cid: decode_char(d, L["chars"] + 0x138 * (cid - 1)) for cid in range(1, 17)},
         "arts": [[d[L["arts"] + 2 * i], d[L["arts"] + 2 * i + 1]] for i in range(188)],
         "boxes": {n: decode_box(d, n, t, o, s, c) for n, t, o, s, c in BOXES},

@@ -200,7 +200,12 @@ class TestScan(Base):
         fx = HubFx("scan_a5")
         fx.drop("Windows desktop", "bfsgame00.sav", rd(H.DE_S232))
         fx.sync()
-        fx.drop("New 3DS", "monado01", rd(H.X3_A5))
+        # Phase 3H: a5 re-saved a 3A export, which left Alvis out (DE s232 guest list [42]); this generation carries
+        # him, and the game keeps him on a re-save - the same re-save with the guest words of this generation
+        a5 = bytearray(s3.load_3ds(H.X3_A5, "a5")[2])
+        struct.pack_into(">I", a5, 0xD220, 42)
+        struct.pack_into(">I", a5, 0x58, 42)
+        fx.drop("New 3DS", "monado01", to_3ds(xc3d.fix_wii_checksums(bytes(a5)), template=H.X3_A5))
         r = fx.scan()
         self.assertEqual(r.decision.kind, "in-sync", [(o.name, o.status, o.detail) for o in r.saves()])
 

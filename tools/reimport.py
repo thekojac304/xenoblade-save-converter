@@ -32,6 +32,7 @@ import de_save
 import minimap
 import quest_counters as qc
 import sidecar as scmod
+import wii_save
 
 CHAR, CHAR_SIZE = 0x152728, 0x138
 BOX = {n: (t, o, s) for n, t, o, s, _ in de_save.BOXES}
@@ -84,6 +85,7 @@ def wii_to_de_reimport(cur_wii, sc, T, current_de=None, branch=None, no_newer_de
         log["template"] = "current DE save (differs from the export only in DE-exclusive fields)"
     if not changed:
         log["result"] = "Wii unchanged since export: the DE save is restored byte for byte"
+        _guests_note(template, cur_wii, log)
         return template, log
     if len(template) != convert.V10:
         raise scmod.SidecarError("the exported DE save is not format v10; re-import needs a v10 save (load and save it "
@@ -98,12 +100,28 @@ def wii_to_de_reimport(cur_wii, sc, T, current_de=None, branch=None, no_newer_de
         raise convert.ConvertError(f"read-back failed: {fail[:5]}")
     b = bytearray(out)
     stored_gear_three_way(b, template, exp_wii, cur_wii, T, log)
+    guests_three_way(b, template, exp_wii, cur_wii, log)
     exact = restore_exact(b, template, exp_wii, cur_wii, T, log, sc.get("deferred", {}))
     restore_deferred(b, orig_de, sc.get("deferred", {}), log)
     assign_serials(b, template, orig_de, exp_wii, cur_wii, sc.get("deferred", {}), T, log)
     log["convert"] = {k: clog[k] for k in ("bytes_touched", "write_ranges") if k in clog}
     log["restored_exact"] = exact
     return bytes(b), log
+
+
+def guests_three_way(b, template, exp_wii, cur_wii, log):
+    """Phase 3H (L-R): NPCs travelling with the party. When the Wii session did not change them, the DE save keeps its
+    own list (an export by 3G or older dropped it on the Wii side); otherwise the Wii's list (convert.build) stands."""
+    if wii_save.guests(exp_wii) != wii_save.guests(cur_wii):
+        return
+    o = convert.PARTY + 0x20
+    b[o:o + 0x10] = template[o:o + 0x10]
+    _guests_note(template, cur_wii, log)
+
+
+def _guests_note(template, cur_wii, log):
+    if de_save.guests(template) != wii_save.guests(cur_wii):
+        log["guests_kept_from_de"] = de_save.guests(template)
 
 
 def stored_gear_three_way(b, template, exp_wii, cur_wii, T, log):

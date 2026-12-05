@@ -278,6 +278,13 @@ def convert_characters(img, tpl, ir, plan, T, log, all_chars=False):
     img.put(PARTY + 0x18, "I", len(party))
 
 
+def write_guests(img, guests):
+    """Phase 3H (L-R): the DE guest list (party block +0x20: u16 ids in order; +0x28: u64 count). A template already
+    holding this list is left byte for byte (the DE leaves stale ids past the count)."""
+    if de_save.guests(bytes(img.b)) != list(guests):
+        img.raw(PARTY + 0x20, struct.pack("<4HQ", *(list(guests) + [0] * (4 - len(guests))), len(guests)))
+
+
 def convert_misc(img, tpl, ir, plan, wii, log):
     img.put(de_save.MONEY, "I", plan["money"])
     img.put(4, "I", plan["play_time_s"])
@@ -497,6 +504,12 @@ def build(wii, tpl, T, features=FEATURES_2F, minimap_base="clear", wii_name="<wi
         raise ConvertError(f"party member(s) {unsupported_wii_party(ir, story)} cannot be in the party at scenario "
                            f"{story} (characters 9-13 are prologue guests; Fiora is character 3 before scenario 275 "
                            "and character 8 from 275)")
+    # Phase 3H (L-R): NPCs travelling with the party (Wii party words 9-11) - carried, or refused when not the same NPC
+    guests = ir["guests"] if "party_check" in features else None
+    if guests:
+        import canon
+        if canon.guest_problems(guests, T):
+            raise ConvertError("; ".join(canon.guest_problems(guests, T)))
     # Phase 3E (3D defect D2): gear the Wii keeps for party members who are away in a story event (staging slots 150+id,
     # staged gems) is translated into the DE's stored-equipment table (tools/stored_gear); unreadable data is refused
     import stored_gear
@@ -526,6 +539,8 @@ def build(wii, tpl, T, features=FEATURES_2F, minimap_base="clear", wii_name="<wi
     state = convert_flags(img, wii, tpl, T, log)
     convert_inventory(img, tpl, ir, plan, T, log, "serial_order" in features)
     convert_characters(img, tpl, ir, plan, T, log, "all_characters" in features)
+    if guests is not None:           # Phase 3H
+        write_guests(img, guests)
     if sg_src:     # Phase 3E: stored equipment of characters who are away (identical template entries are kept)
         dst = {}
         for k in sg_src:
@@ -559,6 +574,8 @@ def build(wii, tpl, T, features=FEATURES_2F, minimap_base="clear", wii_name="<wi
         convert_achievements_exact(img, wii, tpl, T, state, log)
     out = bytes(img.b)
     fail, touched = verify_bytes(out, tpl, ir, plan, state, img, T, extra)
+    if guests is not None and de_save.guests(out) != guests:      # Phase 3H
+        fail.append("guests")
     log.update(bytes_touched=touched, write_ranges=len(img.ranges), verification_failures=fail)
     return out, log, fail
 

@@ -5,7 +5,7 @@ components below, and it grants no rights in *Xenoblade Chronicles* or its data.
 
 ## In the Windows package (`XCSaveConverter-*-win-x64.zip`)
 
-| Component | Version in 3G-rc1 (same as 3F-rc1.1) | License | Text in the package |
+| Component | Version in 3H-rc1 (same as 3G-rc1 and 3F-rc1.1) | License | Text in the package |
 |---|---|---|---|
 | Python runtime and standard library (incl. bzip2, libffi, Zstandard, xz) | 3.14.5 | PSF License Agreement, plus the bundled libraries' licenses | `LICENSES/Python-3.14.5-LICENSE.txt` |
 | OpenSSL (`libcrypto-3.dll`, `libssl-3.dll`) | 3.0.20 | Apache-2.0 | `LICENSES/OpenSSL-Apache-2.0.txt` |

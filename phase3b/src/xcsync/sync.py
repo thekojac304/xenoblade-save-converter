@@ -241,6 +241,7 @@ class Builder:
         self.cross = None          # {"direction", "file"}
         self.T = xs.tables()
         self.deferred_n = 0
+        self.guests_kept = False   # Phase 3H: a return kept the destination's own guest list (unchanged in the session)
 
     # anchors of the base generation (absolute paths resolved inside the hub)
     def anchor(self, family):
@@ -291,6 +292,8 @@ class Builder:
         if restored:
             self.notes.append(f"{len(restored)} DE-only or overflow item(s) put back into the DE save")
         self.deferred_n = len(restored)
+        if "guests_kept_from_de" in ((res.report.get("log") or {}) if isinstance(res.report, dict) else {}):
+            self.guests_kept = True
         tmb = got.get(de_rel[:-4] + ".tmb") or self._prev_tmb()     # a return trip writes no thumbnail
         return got[de_rel], tmb, sc, "wii_to_de.sidecar.json"
 
@@ -321,6 +324,8 @@ class Builder:
         scmod.load(sc.decode())
         dn = res.report.get("deferred_to_sidecar", {})
         self.deferred_n = sum(v for v in dn.values() if isinstance(v, int))
+        if "guests_kept_from_base" in ((res.report.get("log") or {}) if isinstance(res.report, dict) else {}):
+            self.guests_kept = True
         if self.deferred_n:
             self.notes.append(f"{self.deferred_n} DE-only or overflow item(s) wait in the history for the next return "
                               "to DE (the Wii/3DS cannot hold them)")
@@ -538,6 +543,8 @@ class Builder:
                 V.append({"check": f"{plat}: same gameplay state as the source (same family)", "ok": True})
             else:
                 diffs, lost, extra = _audit(src_c["shared"], c["shared"], plat)
+                if self.guests_kept:     # Phase 3H: guests unchanged in the session stay each game's own
+                    diffs = [d for d in diffs if d[0] != "/guests"]
                 if diffs:
                     raise HubError(f"generated {SHORT[plat]} save differs from the source: {diffs[:5]}")
                 # DE holds every Wii item; the Wii/3DS may lack DE-only / overflow items that wait in the history
