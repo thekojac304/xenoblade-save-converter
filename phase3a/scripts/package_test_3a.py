@@ -22,6 +22,7 @@ TPL_DIR = os.path.join(ROOT, "work", "template")
 RELEASE_2F_SAVE = os.path.join(ROOT, "release_candidate_2F", "user_saves", "wii_to_de_monado01", "save_0",
                                "bfsgame01.sav")
 USER_SHA = "1028f718c0c567e75e03184492287b20b5f78b8280b7e0d70ba1eecc943673b2"
+USER_SHA_3I = "a3e6e58b577ceba75cf830374cfa2f00639478e8d39a4ff19e84888bfcb2c5c9"    # Phase 3I: the same save, 2 bytes
 P3 = os.path.join(ROOT, "phase3a")
 X3_DIR = os.path.join(P3, "originals", "azahar_live", "00000001")      # copy of the user's own 3DS save archive
 
@@ -148,8 +149,13 @@ def main(portable, root, result_path):
     check("GUI Wii -> DE succeeds (first conversion detected)", a.get("ok") and a["rc"] == 0 and
           a["plan"]["mode"] == "first" and a["file_name"] == "bfsgame01.sav", result=a)
     check("GUI Wii -> DE identical to CLI (all files)", a.get("ok") and rc == 0 and tree(a["out_dir"]) == tree(ref))
-    check("GUI Wii -> DE save is the validated 2F save", a.get("ok") and sha(a["main_output"]) == USER_SHA ==
-          sha(RELEASE_2F_SAVE))
+    # Phase 3I: the validated 2F save apart from two bytes: 0x5C3 bit 0, the template's mirror flag 0x35B8 whose carried
+    # partner the Wii save does not have (finding 1), and 0xF34, the award-130 counter, now the template's (finding 2)
+    g3 = open(a["main_output"], "rb").read() if a.get("ok") else b""
+    v2 = open(RELEASE_2F_SAVE, "rb").read()
+    check("GUI Wii -> DE save is the validated 2F save apart from the two 3I-fix bytes (mirror 0x35B8, award 130)",
+          a.get("ok") and sha(RELEASE_2F_SAVE) == USER_SHA and sha(a["main_output"]) == USER_SHA_3I and
+          len(g3) == len(v2) and [i for i in range(len(v2)) if g3[i] != v2[i]] == [0x5C3, 0xF34])
     check("preview shown", "Eryth Sea" in a.get("source_preview", ""), preview=a.get("source_preview"))
 
     # 4. GUI DE -> Wii back (history found automatically) vs packaged CLI

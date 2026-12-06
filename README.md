@@ -16,14 +16,16 @@ progress and prepares an up-to-date save for each device.
 
 ## Status
 
-**Release candidate 3H-rc1. Experimental and emulator-tested.** All six directions have been run on real saves in
+**Release candidate 3I-rc1. Experimental and emulator-tested.** All six directions have been run on real saves in
 emulators, and most have been played after conversion. Nothing has been tested on real consoles. Keep backups of
 your saves.
 
-**New in 3H:** Wii and 3DS saves where a story character travels with the party as a guest (such as Alvis) convert
-to the DE. Earlier versions refused them because of an "unexplained party entry". Exports from the DE to the Wii/3DS
-now keep that guest too. Details: [PHASE3H_SUMMARY.md](PHASE3H_SUMMARY.md). 3G fixed the order of the skill-link
-rows: [PHASE3G_SUMMARY.md](PHASE3G_SUMMARY.md).
+**New in 3I:** fixes from an audit of the whole save after the 3H bug. A trip to the Wii/3DS no longer replaces
+the DE's own counters for some event awards, and first exports to the DE no longer copy story flags that contradict
+the converted ones. A DE save from before Fiora's return can now be exported onto a later Wii/3DS save written by an
+older converter. DE → Wii/3DS now refuses a save where a story return was left unfinished instead of losing that
+character's gear. Details: [PHASE3I_SUMMARY.md](PHASE3I_SUMMARY.md). 3H added the NPCs travelling with the party
+(such as Alvis): [PHASE3H_SUMMARY.md](PHASE3H_SUMMARY.md).
 
 | Direction | Status | What was checked |
 |---|---|---|
@@ -41,7 +43,7 @@ with no loss. Details: [THREE_WAY_COMPATIBILITY.md](THREE_WAY_COMPATIBILITY.md),
 
 ## Download
 
-[`XCSaveConverter-3H-rc1-win-x64.zip`](https://github.com/thekojac304/xenoblade-save-converter/releases/download/3H-rc1/XCSaveConverter-3H-rc1-win-x64.zip) is on the [3H-rc1 release](https://github.com/thekojac304/xenoblade-save-converter/releases/tag/3H-rc1). It's a portable Windows 10/11 x64
+[`XCSaveConverter-3I-rc1-win-x64.zip`](https://github.com/thekojac304/xenoblade-save-converter/releases/download/3I-rc1/XCSaveConverter-3I-rc1-win-x64.zip) is on the [3I-rc1 release](https://github.com/thekojac304/xenoblade-save-converter/releases/tag/3I-rc1). It's a portable Windows 10/11 x64
 folder and needs no installation or Python:
 
 - `XCSaveConverter.exe` is the desktop app, with a **Sync Hub** tab and a **Convert one save** tab.

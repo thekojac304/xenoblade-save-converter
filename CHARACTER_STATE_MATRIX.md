@@ -1,12 +1,13 @@
-# Character state matrix (3D-rc1, updated for 3E-rc1 to 3H-rc1)
+# Character state matrix (3D-rc1, updated for 3E-rc1 to 3I-rc1)
 
 Every character record of the three games, what it means, and what the converter does with it. Evidence tags as in
 the earlier reports: **[game]** = written or shown by a real game (Monado / Dolphin / Azahar run, or a genuine save),
 **[code]** = read from the game's code, **[table]** = the game's own data tables, **[static]** = converter analysis only.
 Sections 1-5 are the 3D text (3E-3H changes are marked there); section 0 is the current state. The 3E copy:
-`phase3f/docs/previous_3E/CHARACTER_STATE_MATRIX.md`; the 3G copy: `phase3h/docs/previous_3G/CHARACTER_STATE_MATRIX.md`.
+`phase3f/docs/previous_3E/CHARACTER_STATE_MATRIX.md`; the 3G copy: `phase3h/docs/previous_3G/CHARACTER_STATE_MATRIX.md`;
+the 3H copy: `phase3i/docs/previous_3H/CHARACTER_STATE_MATRIX.md`.
 
-## 0. Current support (3F-rc1; 3H adds the NPC guest list)
+## 0. Current support (3F-rc1; 3H adds the NPC guest list; 3I the DE → Wii/3DS unfinished-return refusal)
 
 | Character state | DE → Wii/3DS | Wii/3DS → DE | Wii ↔ 3DS | Played by a game after conversion |
 |---|---|---|---|---|
@@ -19,6 +20,7 @@ Sections 1-5 are the 3D text (3E-3H changes are marked there); section 0 is the 
 | **Away with stored gear: Fiora's later form (8), scenario 288** | **✓ (3F)** + reunion room | **✓ (3F)** | ✓ | **DE (native) and 3DS (converted): her gear and both gems returned exactly**; Wii not played (locked workstation) |
 | Fiora-8 stored while the join mask lacks bit 8 (never seen) | refused (3F guard: the game would re-initialise her) | refused | carried | — |
 | In the party but the game skipped the return (references still staged; full pocket at the reunion) | n/a | **refused, names given (3F, F1)** | carried | reproduced on the 3DS with a 3E export (x2) |
+| DE: in the party with no weapon and gear still in the stored-equipment table (an unfinished return) | **refused, names given (3I)**; before 3I that gear was lost | n/a | n/a | not seen in any DE save (0 of 12,965 party records) |
 | Retired record 3 after 275, stale stash entries of record 3 | kept from base/sidecar | kept | carried | — |
 
 Fiora-8 at the 288 split [data, 3F]: record 8 complete and unchanged by the departure (level 53, arts, palette, skill

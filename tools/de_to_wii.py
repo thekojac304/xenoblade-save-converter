@@ -333,6 +333,9 @@ def build(de, base, T, lineage=True, minimap_min_fraction=1.0, de_name="<de>", b
         problems.append(f"{stored_gear.NAMES.get(k, k)} is away from the party and the stored equipment cannot be "
                         f"converted without guessing ({why})")
     problems += stored_gear.first_join_problems(sg_src, cd["shared"]["flag_bitmask_0"])    # Phase 3F
+    unfinished = stored_gear.de_unfinished_returns(de, cd["shared"]["story"], cd["shared"]["party"])   # Phase 3I
+    if unfinished:
+        problems.append(stored_gear.de_unfinished_message(unfinished))
     if problems:
         raise IncompatibleError("; ".join(problems))
     s, sb = cd["shared"], cb["shared"]
@@ -530,14 +533,25 @@ def build(de, base, T, lineage=True, minimap_min_fraction=1.0, de_name="<de>", b
         # A changed character on a base written by 3F-rc1 or older (rows in id order) is rewritten in the games'
         # order; its base state bytes belong to other rows, so none counts as 'same'. An unchanged character keeps
         # the base's exact bytes (above), as before.
+        # Phase 3I (audit finding 5): the base's layout is recognised in the BASE's own era (Fiora 3 or 8). Read in the
+        # DE save's era, a 3D-era base past 275 (rows in id order, Fiora-8 skills) passed as the games' order and a
+        # row's base state bytes were kept for a different partner (DE 269 onto Wii 291: read-back refused). A row
+        # counts as 'same' only when the base is in the games' order and holds the same partner in that row; with
+        # both saves in one era this is exactly the 3H rule.
         others = canon.wii_link_sources(k, mc)
-        base_order = canon.wii_link_sources(k, mc, wii_save.decode_char(base, k)["skill_rows"],
-                                            canon.wii_link_slots(base))
+        mc_base = canon.main_chars(sb["story"])
+        if k in mc_base:
+            base_order = canon.wii_link_sources(k, mc_base, wii_save.decode_char(base, k)["skill_rows"],
+                                                canon.wii_link_slots(base))
+            base_games_order = base_order == canon.wii_link_sources(k, mc_base)
+        else:            # a record outside the base's era (e.g. record 8 before 275): no base row counts as 'same'
+            base_order, base_games_order = [], False
         for j, src in enumerate(others):
             ro = o + 0x1F4 + 13 * (5 + j)
             ids = c["links"].get(src, c["links"].get(str(src), [0] * 5))
             unl = c["link_unlock"].get(src, c["link_unlock"].get(str(src), 0))
-            same = base_order == others and unl == bc["link_unlock"].get(src, bc["link_unlock"].get(str(src))) and \
+            same = base_games_order and base_order[j] == src and \
+                unl == bc["link_unlock"].get(src, bc["link_unlock"].get(str(src))) and \
                 ids == bc["links"].get(src, bc["links"].get(str(src)))
             for e in range(5):   # Phase 2F: slots unlocked in DE (affinity coins) are unlocked on the Wii too
                 st = base[ro + 3 + 2 * e] if same else (1 if ids[e] or e <= unl else 0)

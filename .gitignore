@@ -24,8 +24,10 @@
 !/phase3f/
 !/phase3g/
 !/phase3h/
+!/phase3i/
 /phase*/*
 !/phase*/CHECKPOINT.md
+!/phase3i/AUDIT_REPORT.md
 !/phase*/src/
 !/phase*/scripts/
 !/phase*/tests/

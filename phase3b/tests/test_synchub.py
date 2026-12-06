@@ -846,7 +846,13 @@ class TestAcceptanceReplay(Base):
         fx = HubFx("replay")
         fx.drop("Odin 2 Mini", "monado01", rd(H.W150))
         fx.sync()
-        self.assertEqual(fx.out("de", 1), f("de_gen1_wii150.sav"))
+        # Phase 3I: 3B-3H wrote de_gen1_wii150.sav. 3I differs in two bytes: 0x5C3 bit 0, the template's mirror flag
+        # 0x35B8 whose carried partner 0x34D4 the Wii save does not have (finding 1), and 0xF34, the award-130 counter,
+        # now the template's 0 instead of the Wii's 1 (finding 2). The rest of the chain replays the games' own saves.
+        g1, o1 = fx.out("de", 1), f("de_gen1_wii150.sav")
+        self.assertEqual(len(g1), len(o1))
+        self.assertEqual([(hex(i), o1[i], g1[i]) for i in range(len(o1)) if g1[i] != o1[i]],
+                         [("0x5c3", o1[0x5C3], o1[0x5C3] & ~1), ("0xf34", 1, 0)])
         steps = [("Windows desktop", "bfsgame00.sav", f("de_monado_walked.sav")),
                  ("New 3DS", "monado01", f("x3_azahar_battle_monado01")),
                  ("Odin 2 Mini", "monado01", f("wii_dolphin_walked_monado01"))]

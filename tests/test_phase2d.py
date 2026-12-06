@@ -41,8 +41,10 @@ class Converter(unittest.TestCase):
 
     def test_baseline_output_identical_to_phase2d(self):
         import hashlib
+        # Phase 3I: 2D-3H gave 62c92c200f6cf5276d3fd8275c449101886f5e7763543be710b3ac68af7e5143; 3I differs in one
+        # DE-only mirror-flag byte and one held award-counter byte (phase3i/scripts/old_test_diffs.py)
         self.assertEqual(hashlib.sha256(self.out).hexdigest(),
-                         "62c92c200f6cf5276d3fd8275c449101886f5e7763543be710b3ac68af7e5143")
+                         "b2e494937923f0ed61efc80d9bd299ba7fe09372afbb2c48f35da8a2688d149c")
 
     def test_readback_clean(self):
         self.assertEqual(self.manifest["verification_failures"], [])

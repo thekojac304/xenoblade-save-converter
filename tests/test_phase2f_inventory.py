@@ -51,10 +51,17 @@ def clear_de_box(de, box):
 
 
 def unequip_all(de):
+    """SYNTHETIC: no equipment worn. Phase 3I: party members' stored-equipment entries are cleared too - the default
+    template's starting gear stays stored for characters who have joined (L-W), and a party member without a weapon
+    but with stored gear is an unfinished return, which 3I refuses (a state the game never writes otherwise)."""
+    import stored_gear
     b = bytearray(de)
+    party = canon.from_de(de, T)["shared"]["party"]
     for k in range(1, 8):
         o = U.DE_CHAR + 0x138 * (k - 1)
         b[o + 0x14:o + 0x2C] = bytes(0x18)
+        for j in range(stored_gear.PER_CHAR if k in party else 0):
+            b[stored_gear.STASH + stored_gear.ENTRY * (stored_gear.PER_CHAR * (k - 1) + j) + 0x10] = 0
     return bytes(b)
 
 

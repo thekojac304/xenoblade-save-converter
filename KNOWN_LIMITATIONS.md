@@ -1,4 +1,31 @@
-# Known limitations (XC Save Converter 3H-rc1), ranked by impact
+# Known limitations (XC Save Converter 3I-rc1), ranked by impact
+
+## What 3I changes in this list
+
+3I fixes what the post-3H audit found (`phase3i/AUDIT_REPORT.md`, `PHASE3I_SUMMARY.md`). The audit looked for more
+bugs like the 3H guest bug: data the converter takes from the destination save instead of the source, layouts read
+from data that no save could check, and refusals that only one direction has.
+
+| Item | 3H | 3I |
+|---|---|---|
+| DE-only flags 0x3550–0x3617 after a Wii/3DS → DE export | kept from the DE template; they could contradict the flags the converter carries (0–2 flags with the default template, up to 56 with a later-story DE save as template), a combination no DE game save has | a mirror flag is cleared where the converter would leave it without its partner flag (0x346C + i) and the destination had both; none is ever set; a flag the DE save already holds without its partner (DE game saves descended from an earlier conversion have one) is kept, so a return gives the DE back its own flags |
+| Award counters 70, 120, 130, 132–134 (Wii/3DS → DE) | copied from the Wii: Wii-only values went into the DE, and the DE's own award-130 counter was replaced on every return (DE game save at 232: 508; the DE's save at 233 after a Wii trip: 1) | kept from the DE save (the template, or the DE's own save on a return). DE → Wii/3DS is unchanged: it keeps the Wii's own values |
+| DE save before scenario 275 onto a Wii/3DS save after 275 that was written by a 3D-era export | refused (`independent read-back differs: /characters/1/link_unlock/7`) | converted: the base's skill-link layout is recognised in the base's own era |
+| DE → Wii/3DS with a party member who has no weapon and whose equipment is still in the DE's stored-equipment table (a return that was not completed) | converted; that equipment would be lost on the Wii/3DS | refused with the name, nothing written. Not seen in any save (0 of 12,965 party records) |
+| 3DS layout: the u32 table at 0xEFF0 and the u16 table at 0xF410 (types inferred from data in 3A) | inferred | confirmed: seven 3DS game-written saves hold the same values, little-endian, as the Wii saves hold big-endian |
+
+## New in 3I (documented by the audit; no change in behaviour)
+
+| # | Limit | Detail | Severity |
+|---|---|---|---|
+| L-V | **Unknown Wii character fields come from the Wii base** | Shulk's record +0x130–+0x177 (u16 values and an 8-byte list of Monado-art ids at +0x162) and every record's +0x2B4–+0x2BB (bytes and a 0–1 float that changes with travel) vary in game saves, but their meaning is unknown and the DE has no counterpart. DE → Wii/3DS without a conversion record keeps the base's values; with a record the Wii's own come back. No played conversion showed a problem. | Low |
+| L-W | **The DE template's stored starting gear stays for characters who already joined** | The default DE template (story 6) keeps the starting gear of Dunban, Sharla, Riki, Melia and Fiora-8 in the stored-equipment table, which the DE hands out at their first join. A first Wii/3DS → DE export leaves those entries while the characters wear their own gear; genuine DE saves have them cleared. At the next departure the DE overwrites them (played: Monado 156 → 158 → 160 on such a save). | Low |
+| L-X | **Some DE-only data has no identified meaning and comes from the template** | About 2.5 KB (DE 0x469A0, 0x46F40–0x46FD7, 0x4708C–0x47113, 0x1485EC–0x149104, 0x1494C0–0x14970F, 0x149BEA–0x149BF8) is zero in the default template and filled in genuine DE saves from story 206. The DE did not fill it while playing 150 → 156 on a converted save. Effect unknown. | Low (unknown) |
+| L-Y | **Per-game award and DE-only flags start from the template on a first export** | The DE-only flags 0x3550–0x3617 and the DE's award counters 70/120/130/132–134 cannot be derived from a Wii/3DS save, so a first export gets the template's values (the flags only where the carried flags allow). Returns keep the DE's own. | Cosmetic |
+
+---
+
+# Known limitations (3H-rc1 text, still valid except where the tables above say otherwise)
 
 ## What 3H changed in this list
 
@@ -272,3 +299,6 @@ Severity: **High** = can block your normal use or lose progress if ignored · **
 - A real Wii item pickup followed by re-import. The aging rule is read from code [code]; the re-import logic is
   tested with that rule [static].
 - Saves with a full 150-item equipment box on the Wii.
+- Art manuals from the DE to the Wii/3DS: no DE save in the research folder holds one. Wii → DE was exercised once
+  (the issue-1 saves hold three; same item rows in both games' tables).
+- A DE save whose return was not completed (3I refusal): built from a real split save, never seen from the game.

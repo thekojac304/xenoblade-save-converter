@@ -50,6 +50,27 @@ def files_of(d):
     return out
 
 
+# Phase 3I: a Wii -> DE output may differ from 2F-3H only in the DE-only mirror flags 0x3550-0x3617 (a template bit
+# whose carried partner 0x346C + i the source clears is cleared) and in the award counters 70/120/130/132-134 (kept
+# from the DE save). DE byte offsets of those flags:
+P3I_MIRROR = range(0x3550, 0x3618)
+P3I_BYTES = ({0x50 + 4 * ((g - 0xA20) >> 5) + (((g - 0xA20) & 31) >> 3) for g in P3I_MIRROR} |
+             {0xDF0 + 2 * (g - 0x20) + i for g in (0x86, 0xB8, 0xC2, 0xC4, 0xC5, 0xC6) for i in (0, 1)})
+
+
+def p3i_only_fix_bytes(a, b):
+    return len(a) == len(b) and all(i in P3I_BYTES for i in range(len(a)) if a[i] != b[i])
+
+
+def p3i_sidecar(d):
+    """Phase 3I: a Wii -> DE sidecar without what follows from the save's bytes and without the mirror flags."""
+    d = {k: v for k, v in d.items() if k not in ("output", "session_id")}
+    d["snapshots"] = {k: v for k, v in d["snapshots"].items() if k != "output"}
+    d["de_only"] = dict(d["de_only"], flags={f: v for f, v in d["de_only"]["flags"].items()
+                                             if int(f) not in P3I_MIRROR})
+    return d
+
+
 def strip_version(sc_bytes):
     d = json.loads(sc_bytes)
     d.pop("integrity")
@@ -60,7 +81,8 @@ def strip_version(sc_bytes):
 class CliUnchangedBy2G(unittest.TestCase):
     @unittest.skipUnless(os.path.exists(BASE_2F), "frozen 2F-rc1 baseline not present")
     def test_cli_output_identical_to_2f_rc1(self):
-        """The CLI (now a front end of xcservice) writes what 2F-rc1 wrote, in both directions."""
+        """The CLI (now a front end of xcservice) writes what 2F-rc1 wrote, in both directions (Phase 3I: apart from
+        the 3I-fix bytes of the Wii -> DE save and what follows from them)."""
         jobs = [("wii-to-de", "--wii", W01, "--template", U.TPL, "--slot", "01"),
                 ("de-to-wii", "--de", DE_USER, "--base", W03)]
         for i, job in enumerate(jobs):
@@ -74,13 +96,21 @@ class CliUnchangedBy2G(unittest.TestCase):
             self.assertEqual(set(a), set(b))
             for rel in a:
                 if rel.endswith(".sidecar.json"):
-                    self.assertEqual(strip_version(a[rel]), strip_version(b[rel]), rel)
+                    sa, sb = strip_version(a[rel]), strip_version(b[rel])
+                    if i == 0:                                              # Phase 3I
+                        sa, sb = p3i_sidecar(sa), p3i_sidecar(sb)
+                    self.assertEqual(sa, sb, rel)
                 elif rel == "manifest.json":
                     ma, mb = json.loads(a[rel]), json.loads(b[rel])
                     for m in (ma, mb):
                         m.pop("converter")
                         m["outputs"] = {k: v for k, v in m["outputs"].items() if not k.endswith(".sidecar.json")}
+                        if i == 0:                  # Phase 3I: the save's hash and the session id derived from it
+                            m["outputs"]["save_0/bfsgame01.sav"].pop("sha256")
+                            m.pop("sidecar_session")
                     self.assertEqual(ma, mb)
+                elif i == 0 and rel == "save_0/bfsgame01.sav":              # Phase 3I: only the 3I-fix bytes
+                    self.assertTrue(p3i_only_fix_bytes(a[rel], b[rel]), rel)
                 else:
                     self.assertEqual(a[rel], b[rel], rel)
 
@@ -93,7 +123,7 @@ class CliUnchangedBy2G(unittest.TestCase):
 
     def test_version(self):
         # "2G-rc1" from 2G to 3B (engine unchanged); Phase 3C changed the engine (item correspondence) and its stamp
-        self.assertEqual(scmod.CONVERTER_VERSION, "3H-rc1")
+        self.assertEqual(scmod.CONVERTER_VERSION, "3I-rc1")
 
 
 class Detection(unittest.TestCase):

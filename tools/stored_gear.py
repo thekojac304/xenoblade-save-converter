@@ -290,6 +290,39 @@ def unfinished_message(unfinished, names=NAMES):
             "is not converted (nothing written)")
 
 
+def de_unfinished_returns(de, story, party):
+    """Phase 3I (audit finding 6): DE counterpart of unfinished_returns. The DE's leave sets every equipment reference
+    to (0, 0) and keeps the gear in the stored-equipment table; a weapon cannot be unequipped, so a current-era main
+    character IN the party with no weapon reference and live stored entries has not been given that gear back
+    (0 of 12,965 party records in 2,590 DE saves of the research folder have an empty weapon; entries a DE template
+    left for characters who wear their own gear - Phase 3I audit finding 4 - are not affected). DE -> Wii/3DS reads
+    stored gear only for absent characters, so converting would lose it. -> {k: [slots with live entries]}"""
+    import de_save
+    chars = de_save.layout(de)["chars"]
+    out = {}
+    for k in party:
+        if k not in canon.main_chars(story) or not 1 <= k <= 35:
+            continue
+        o = chars + 0x138 * (k - 1)
+        if struct.unpack_from("<HH", de, o + 0x14 + 4 * SLOTS.index("weapon")) != (0, 0):
+            continue
+        live = []
+        for j, sl in enumerate(SLOTS):
+            e = STASH + ENTRY * (PER_CHAR * (k - 1) + j)
+            if de[e + 0x10] and struct.unpack_from("<H", de, e + 4)[0]:
+                live.append(sl)
+        if live:
+            out[k] = live
+    return out
+
+
+def de_unfinished_message(unfinished, names=NAMES):
+    who = ", ".join(names.get(k, f"character {k}") for k in unfinished)
+    return (f"{who}: in the party, but without a weapon and with equipment still held in the DE's stored-equipment "
+            "records from a story separation (the return was not completed). Converting this save would lose that "
+            "equipment, so it is not converted (nothing written)")
+
+
 # ------------------------------------------------------------------------------------------------- writers
 def write_wii(img, k, sg, T):
     """Character k's stored gear into a WiiImage (de_to_wii.WiiImage): references, staging records, staged gems -
